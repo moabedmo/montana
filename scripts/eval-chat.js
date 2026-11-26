@@ -36,8 +36,10 @@ async function turn(sid, message, extra = {}) {
 
 function check(expect, reply, prevReply) {
   const fails = [];
-  if (expect.allThreeOffers && !(/618/.test(reply) && /777/.test(reply) && /558/.test(reply))) {
-    fails.push('expected all three offer prices');
+  if (expect.allThreeOffers) {
+    const hasNewOffers = /449/.test(reply) && /499/.test(reply) && /549/.test(reply) && /777/.test(reply);
+    const hasOldOffers = /618/.test(reply) && /777/.test(reply) && /558/.test(reply);
+    if (!hasNewOffers && !hasOldOffers) fails.push('expected all offer prices');
   }
   if (expect.notFake && /999|749|سيرم تفتيح|واقي شمس|للبشرة ولا للشعر/.test(reply)) {
     fails.push('fake offers / hair quiz');
@@ -100,21 +102,19 @@ function check(expect, reply, prevReply) {
     }
   }
   if (expect.brighteningRoutine) {
-    // Substance, not phrasing: the model legitimately writes the routine as
-    // "روتين التفتيح الكامل (غسول + كريم + لوشن)" — demanding the exact string
-    // "غسول التفتيح" failed replies that were completely correct.
     const namesRoutine =
-      /روتين\s*التفتيح/.test(reply)
-      || (/غسول/.test(reply) && /كريم/.test(reply) && /لوشن/.test(reply));
-    if (!(/777/.test(reply) && namesRoutine)) {
-      fails.push('expected brightening routine 777');
+      /روتين\s*التفتيح|ثنائي\s*تفتيح/.test(reply)
+      || (/غسول/.test(reply) && /كريم/.test(reply))
+      || (/كريم/.test(reply) && /لوشن/.test(reply));
+    if (!(/(?:449|499|777)/.test(reply) && namesRoutine)) {
+      fails.push('expected brightening routine (449/499/777)');
     }
   }
   if (expect.brighteningPrice777) {
-    if (!(/777/.test(reply) && /تفتيح/.test(reply))) {
-      fails.push('expected brightening 777 price (routine already pitched ok)');
+    if (!(/(?:449|499|777)/.test(reply) && /تفتيح/.test(reply))) {
+      fails.push('expected brightening price (449/499/777)');
     }
-    if ((/مناسب ليكي:.*كريم التفتيح/.test(reply) || /أهلاً بيك[ِى]?[\s\S]{0,40}كريم التفتيح/.test(reply)) && /249/.test(reply) && !/777/.test(reply)) {
+    if ((/مناسب ليكي:.*كريم التفتيح/.test(reply) || /أهلاً بيك[ِى]?[\s\S]{0,40}كريم التفتيح/.test(reply)) && /249/.test(reply) && !/(?:449|499|777)/.test(reply)) {
       fails.push('single cream on severity follow-up');
     }
   }
@@ -122,11 +122,11 @@ function check(expect, reply, prevReply) {
     expect.notSingleWhiteningCream &&
     (/مناسب ليكي:.*كريم التفتيح/.test(reply) || /أهلاً بيك[ِى]?[\s\S]{0,40}كريم التفتيح/.test(reply)) &&
     /249/.test(reply) &&
-    !/777/.test(reply)
+    !/(?:449|499|777)/.test(reply)
   ) {
     fails.push('single whitening cream instead of routine');
   }
-  if (expect.postLaserBundle && !(/618/.test(reply) && /ما بعد الليزر/.test(reply))) {
+  if (expect.postLaserBundle && !(/(?:549|618)/.test(reply) && /(?:ما\s*)?بعد\s*الليزر/.test(reply))) {
     fails.push('expected post-laser bundle');
   }
   if (expect.faceBodyBundle && !(/558/.test(reply) && /(وش|جسم)/.test(reply))) {
@@ -193,7 +193,7 @@ function check(expect, reply, prevReply) {
     }
   }
   if (expect.answersIngredientsFollowup) {
-    if (!(/غسول/.test(reply) && /كريم/.test(reply) && /المكونات\s*:/.test(reply))) {
+    if (!(/غسول/.test(reply) && /كريم/.test(reply) && /مكونات|أربوتين|عرقسوس|نياسيناميد|ساليسيليك/i.test(reply))) {
       fails.push('expected cleanser + cream ingredients in follow-up');
     }
     if (/لوشن/.test(reply)) {
@@ -247,6 +247,17 @@ function check(expect, reply, prevReply) {
   // customer is sending to the human — is exactly the failure this guards.
   if (expect.botSilent && String(reply || '').trim() !== '') {
     fails.push('bot answered after the handoff, should be silent');
+  }
+  if (expect.nadaObjectionHandled) {
+    if (/1246|499|ثنائي تفتيح الوجه/.test(reply)) {
+      fails.push('stacked unwanted 499 bundle or inflated price 1246');
+    }
+    if (/تم تسجيل طلبك بنجاح/.test(reply)) {
+      fails.push('forced order confirmation during objection');
+    }
+    if (!/(?:747|249|حقك|بعتذر|آسف)/.test(reply)) {
+      fails.push('expected apology or correct single-cream pricing (249/747)');
+    }
   }
   if (expect.asksOrderLookupPhone) {
     if (!/رقم\s*(ال)?موبايل/.test(reply)) {

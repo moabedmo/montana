@@ -959,6 +959,20 @@
         "notBrighteningRoutinePitch": true,
         "usageSteps": true
       }
+    },
+    {
+      "id": "nada-single-cream-3-pieces-and-objection",
+      "steps": [
+        "عايزة اعمل اوردر",
+        "عايزة ٣ من كريم التفتيح",
+        "ندا محمد",
+        "01113943778",
+        "بني سويف شارع النيل عمارة 5",
+        "استني اية السعر دا مش الكريم ب٢٥٠ انا مطلبتش ثنائي"
+      ],
+      "expect": {
+        "nadaObjectionHandled": true
+      }
     }
   ]
 }
