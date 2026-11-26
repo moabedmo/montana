@@ -188,8 +188,14 @@ module.exports = async (req, res) => {
       (Array.isArray(body.attachments) && body.attachments.some((a) => /audio|voice/i.test(String(a?.type || a || ''))))
     );
     const imageUrl = extractImageUrl(body);
+    let emptyAttachmentFallback = false;
     if (!message && !formSubmit && !hasBundle && !hasProduct && !hasAdTitle && !pauseBot && !resumeBot && !hasImage && !imageUrl && !hasAudio) {
-      return res.status(400).json({ error: 'message required' });
+      const earlySid = String(sessionId || 'default').slice(0, 64);
+      if (channelOf(earlySid) !== 'web' || ['messenger', 'instagram', 'whatsapp', 'tiktok'].includes(channel)) {
+        emptyAttachmentFallback = true;
+      } else {
+        return res.status(400).json({ error: 'message required' });
+      }
     }
     if (message && String(message).length > 2000) {
       return res.status(400).json({ error: 'message too long' });
@@ -235,7 +241,7 @@ module.exports = async (req, res) => {
       adTitle: hasAdTitle ? String(adTitleRaw).trim() : null,
       pauseBot,
       resumeBot,
-      hasImage: hasImage || !!imageUrl,
+      hasImage: hasImage || !!imageUrl || emptyAttachmentFallback,
       imageUrl,
     });
     // ManyChat (messenger/instagram) can't split a single field into
