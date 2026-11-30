@@ -1262,6 +1262,103 @@ module.exports = async (req, res) => {
     });
   }
 
+  // ?telegram=push-missed-orders — register missed leads (phone present, no order)
+  // from last 50 chat_bot_sessions into orders table as pending so staff can call them.
+  if (req.query?.telegram === 'push-missed-orders') {
+    const { createClient } = require('@supabase/supabase-js');
+    const { extractPhoneFromText, normalizePhone } = require('../lib/chatSessionStore');
+    const { getBundleByKey } = require('../lib/adOffers');
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const { data: recentOrders } = await sb
+      .from('orders')
+      .select('customer_phone')
+      .order('created_at', { ascending: false })
+      .limit(400);
+    const orderedPhones = new Set();
+    for (const o of (recentOrders || [])) {
+      const p = normalizePhone(o.customer_phone);
+      if (p) orderedPhones.add(p);
+    }
+
+    const { data: sessRows, error: qErr } = await sb
+      .from('chat_bot_sessions')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    if (qErr) return res.status(500).json({ ok: false, error: qErr.message });
+
+    const created = [];
+    const seenPhones = new Set();
+    for (const s of (sessRows || [])) {
+      if (/^(manychat|messenger|instagram|web):(eval-|test-)/i.test(String(s.session_id || ''))) continue;
+      const histText = Array.isArray(s.history)
+        ? s.history.filter(h => h.role === 'user').map(h => h.text || '').join('\n')
+        : '';
+      const phone = normalizePhone(s.customer_phone) || extractPhoneFromText(histText);
+      if (!phone || phone === '01210021115') continue;
+      if (orderedPhones.has(phone) || seenPhones.has(phone)) continue;
+      seenPhones.add(phone);
+
+      const ch = String(s.session_id || '').startsWith('instagram:') ? 'instagram'
+        : String(s.session_id || '').match(/^(messenger|manychat):/) ? 'messenger' : 'web';
+      const bundleKey = s.selected_bundle || 'post-laser';
+      const bundle = getBundleByKey(bundleKey) || getBundleByKey('post-laser');
+      const name = s.customer_name || s.checkout_wizard?.details?.name || `عميلة ${ch} (${phone.slice(-4)})`;
+      const items = [{
+        id: `bundle:${bundle.key}`,
+        name: bundle.name,
+        price: bundle.bundlePrice,
+        qty: 1,
+        quantity: 1,
+      }];
+
+      const { data: rpcData, error: rpcErr } = await sb.rpc('create_chat_order_idempotent', {
+        p_idempotency_key: `audit_lead_${phone}`,
+        p_customer: {
+          name,
+          phone,
+          address: 'بانتظار استكمال العنوان تليفونياً — يرجى التواصل مع العميلة',
+          city: 'القاهرة',
+        },
+        p_items: items,
+        p_payment_method: 'cod',
+        p_delivery_method: 'standard',
+        p_subtotal: bundle.bundlePrice,
+        p_shipping_cost: 0,
+        p_discount: 0,
+        p_total: bundle.bundlePrice,
+        p_governorate: 'القاهرة',
+        p_deposit_amount: 0,
+        p_chat_session_id: s.session_id,
+        p_chat_channel: ch,
+      });
+      created.push({
+        channel: ch,
+        bundle: bundle.name,
+        orderNumber: rpcData?.order_number || null,
+        error: rpcErr?.message || null,
+      });
+    }
+
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const tgChatId = process.env.TELEGRAM_CHAT_ID;
+    if (tgToken && tgChatId && created.length) {
+      const msg = `✅ تم إضافة ${created.length} عميلات للداش بورد (بانتظار أخذ العنوان تليفونياً):\n` +
+        created.map((c, i) => `${i + 1}. ${c.orderNumber || 'ERR'} — [${c.channel}] ${c.bundle}`).join('\n');
+      await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgChatId, text: msg }),
+      }).catch(() => {});
+    }
+
+    return res.json({ ok: true, createdCount: created.length, created });
+  }
+
   // ?telegram=diag — why order alerts are not arriving. Returns no secrets:
   // just whether the webhook is registered here, what Telegram last complained
   // about, and whether the configured chat is reachable at all.
