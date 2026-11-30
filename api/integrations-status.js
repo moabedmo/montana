@@ -1179,7 +1179,7 @@ module.exports = async (req, res) => {
     if (sb) {
       const { data: sessRows, error: qErr } = await sb
         .from('chat_bot_sessions')
-        .select('session_id,customer_name,customer_phone,cart,selected_bundle,updated_at,history,checkout_wizard')
+        .select('*')
         .order('updated_at', { ascending: false })
         .limit(50);
       if (qErr) sessError = qErr.message;
