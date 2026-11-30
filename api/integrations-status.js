@@ -1175,14 +1175,17 @@ module.exports = async (req, res) => {
     }
 
     let sessionsScanned = 0;
+    let sessError = null;
     if (sb) {
-      const { data: sessRows } = await sb
-        .from('chat_sessions')
-        .select('session_id,customer_name,customer_phone,cart,selected_bundle,updated_at,history')
+      const { data: sessRows, error: qErr } = await sb
+        .from('chat_bot_sessions')
+        .select('session_id,customer_name,customer_phone,cart,selected_bundle,updated_at,history,checkout_wizard')
         .order('updated_at', { ascending: false })
         .limit(50);
+      if (qErr) sessError = qErr.message;
       sessionsScanned = (sessRows || []).length;
       for (const s of (sessRows || [])) {
+        if (/^(manychat|messenger|instagram|web):(eval-|test-)/i.test(String(s.session_id || ''))) continue;
         const histText = Array.isArray(s.history)
           ? s.history.filter(h => h.role === 'user').map(h => h.text || '').join('\n')
           : '';
@@ -1198,7 +1201,7 @@ module.exports = async (req, res) => {
           : '';
         missed.push({
           channel: ch,
-          name: s.customer_name || 'عميل',
+          name: s.customer_name || s.checkout_wizard?.details?.name || 'عميل',
           phone,
           hasAddress,
           bundle: s.selected_bundle || (Array.isArray(s.cart) && s.cart[0]?.name) || null,
@@ -1246,6 +1249,7 @@ module.exports = async (req, res) => {
       fbScanned,
       fbError,
       sessionsScanned,
+      sessError,
       missedCount: missed.length,
       sentToTelegram,
       summary: missed.map(m => ({
