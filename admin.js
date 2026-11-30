@@ -921,7 +921,17 @@ async function updateOrderStatus(id, status) {
             const data = await res.json();
             if (data?.invoice_number && data.created) msg += ` — فاتورة ${data.invoice_number}`;
         } catch { /* trigger may have already created it */ }
-        sendOrderToBostaAuto(id);
+    }
+    if (status === 'cancelled') {
+        try {
+            const cRes = await fetch('/api/send-telegram?action=bosta-cancel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: id })
+            });
+            const cData = await cRes.json().catch(() => null);
+            if (cData?.terminated) msg += ' — تم إلغاء الشحنة في بوسطة';
+        } catch { /* best-effort */ }
     }
     if (status === 'delivered') {
         try {
@@ -995,7 +1005,6 @@ async function confirmOrderPayment(id, orderNumber) {
             status: 'confirmed',
             updated_at: new Date().toISOString()
         }, `?id=eq.${id}`);
-        sendOrderToBostaAuto(id);
     }
     let msg = 'تم تأكيد الحجز';
     try {

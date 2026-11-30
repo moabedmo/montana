@@ -4,7 +4,7 @@ const { enforceRateLimit, verifyStoreOrigin, isSafeHttpUrl, hasValidApiSecret } 
 const { notifyTelegramOrder } = require('../lib/telegramOrderNotify');
 const { confirmOrderByNumber, notifyCustomerOrderConfirmed } = require('../lib/orderConfirm');
 const { autoSendOrderToBosta, resolveWebhookBaseUrl } = require('../lib/bostaHandlers');
-const { handleBostaCreate, handleBostaWebhook, handleBostaAwb, handleBostaPickup } = require('../lib/bostaHandlers');
+const { handleBostaCreate, handleBostaWebhook, handleBostaAwb, handleBostaPickup, handleBostaCancel } = require('../lib/bostaHandlers');
 const { sendPurchaseEvent, getClientIp } = require('../lib/metaCapi');
 
 const sb = createClient(
@@ -85,6 +85,7 @@ module.exports = async (req, res) => {
   }
   if (routeAction === 'bosta-awb') return handleBostaAwb(req, res);
   if (routeAction === 'bosta-pickup') return handleBostaPickup(req, res);
+  if (routeAction === 'bosta-cancel') return handleBostaCancel(req, res);
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
