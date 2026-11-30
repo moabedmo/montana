@@ -25,6 +25,68 @@ const { claimInbound, releaseInbound, inboundKey } = require('../lib/inboundDedu
 // Web is excluded on purpose: the site widget renders the reply inline, so
 // silence there would look broken.
 
+function sanitizeJsonControlChars(raw) {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (esc) {
+      out += ch;
+      esc = false;
+      continue;
+    }
+    if (inStr) {
+      if (ch === '\\') {
+        out += ch;
+        esc = true;
+      } else if (ch === '"') {
+        out += ch;
+        inStr = false;
+      } else if (ch === '\n') {
+        out += '\\n';
+      } else if (ch === '\r') {
+        out += '\\r';
+      } else if (ch === '\t') {
+        out += '\\t';
+      } else if (ch.charCodeAt(0) < 0x20) {
+        out += ' ';
+      } else {
+        out += ch;
+      }
+    } else {
+      if (ch === '"') inStr = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
+async function parseSafeJsonBody(req) {
+  const desc = Object.getOwnPropertyDescriptor(req, 'body');
+  if (desc && 'value' in desc) return desc.value || {};
+  if (typeof req.on === 'function' && !req.readableEnded) {
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    }
+    const raw = Buffer.concat(chunks).toString('utf8').trim();
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw);
+    } catch {
+      try {
+        return JSON.parse(sanitizeJsonControlChars(raw));
+      } catch {
+        const err = new Error('Invalid JSON');
+        err.status = 400;
+        throw err;
+      }
+    }
+  }
+  return req.body || {};
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
@@ -32,11 +94,12 @@ module.exports = async (req, res) => {
   try {
     // Owner dashboard assistant (Mohamed Abed) — same /api/chat function to
     // stay within Vercel Hobby serverless function limits.
-    if (req.body?.owner_assistant) {
+    const parsedBody = await parseSafeJsonBody(req);
+    if (parsedBody?.owner_assistant) {
       enforceRateLimit(req, 'owner-assistant', { windowMs: 60_000, max: 30 });
       const auth = req.headers.authorization || '';
       const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-      const { message, history } = req.body || {};
+      const { message, history } = parsedBody || {};
       const result = await handleOwnerAssistant({
         accessToken: token,
         message,
@@ -46,7 +109,7 @@ module.exports = async (req, res) => {
     }
 
     const trusted = hasValidApiSecret(req);
-    const body = req.body || {};
+    const body = parsedBody || {};
     const {
       message,
       sessionId,
