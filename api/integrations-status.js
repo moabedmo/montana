@@ -1093,6 +1093,171 @@ module.exports = async (req, res) => {
     });
   }
 
+  // ?telegram=audit-50 — scan last 50 Messenger conversations + last 50 chat_sessions
+  // for customer phone numbers/addresses with no matching order in Supabase, and send
+  // the full details ONLY to the owner's private Telegram chat (no PII in HTTP response).
+  if (req.query?.telegram === 'audit-50') {
+    const { createClient } = require('@supabase/supabase-js');
+    const { extractPhoneFromText, normalizePhone } = require('../lib/chatSessionStore');
+    const { resolveBundleFromCustomerText } = require('../lib/adOffers');
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    const fbToken = process.env.MESSENGER_PAGE_TOKEN;
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const tgChatId = process.env.TELEGRAM_CHAT_ID;
+
+    const orderedPhones = new Set();
+    if (sb) {
+      const { data: recentOrders } = await sb
+        .from('orders')
+        .select('customer_phone')
+        .order('created_at', { ascending: false })
+        .limit(400);
+      for (const o of (recentOrders || [])) {
+        const p = normalizePhone(o.customer_phone);
+        if (p) orderedPhones.add(p);
+      }
+    }
+
+    const missed = [];
+    const seenPhones = new Set();
+    let fbScanned = 0;
+    let fbError = null;
+
+    if (fbToken) {
+      try {
+        const meRes = await fetch(`https://graph.facebook.com/v19.0/me?fields=id&access_token=${encodeURIComponent(fbToken)}`);
+        const meData = meRes.ok ? await meRes.json() : {};
+        const pageId = String(meData?.id || '');
+
+        const fbUrl = `https://graph.facebook.com/v19.0/me/conversations?limit=50&fields=id,updated_time,participants,messages.limit(12){message,from,created_time}&access_token=${encodeURIComponent(fbToken)}`;
+        const fbRes = await fetch(fbUrl);
+        if (!fbRes.ok) {
+          fbError = `HTTP ${fbRes.status}: ${await fbRes.text().catch(() => '')}`;
+        } else {
+          const fbData = await fbRes.json();
+          const convos = fbData?.data || [];
+          fbScanned = convos.length;
+          for (const c of convos) {
+            const msgs = c?.messages?.data || [];
+            const participant = (c?.participants?.data || []).find(p => String(p.id) !== pageId) || {};
+            const customerMsgs = msgs.filter(m => {
+              const fid = String(m?.from?.id || '');
+              return fid && fid !== pageId && m?.message;
+            });
+            const combinedText = customerMsgs.map(m => String(m.message).trim()).reverse().join('\n');
+            const phone = extractPhoneFromText(combinedText);
+            if (!phone || phone === '01210021115') continue;
+            if (orderedPhones.has(phone) || seenPhones.has(phone)) continue;
+            seenPhones.add(phone);
+
+            const hasAddress = /(?:شارع|ش\s+|عمارة|عماره|برج|دور|شقة|شقه|بجوار|جمب|جنب|أمام|امام|ميدان|قرية|قريه|مركز|مدينة|مدينه|حي|مسجد|طريق|كوبري|محطة|مترو|محافظة|محافظه|كمبوند|القاهرة|الجيزة|الاسكندرية|الإسكندرية|الدقهلية|الشرقية|الغربية|المنوفية|القليوبية|البحيرة|كفر\s*الشيخ|دمياط|بورسعيد|الإسماعيلية|السويس|الفيوم|بني\s*سويف|المنيا|أسيوط|سوهاج|قنا|الأقصر|أسوان|البحر\s*الأحمر|الغردقة|مطروح)/i.test(combinedText);
+            const bundle = resolveBundleFromCustomerText(combinedText);
+            const lastMsg = msgs[0];
+            const lastFromCustomer = lastMsg && String(lastMsg?.from?.id || '') !== pageId;
+            const snippet = customerMsgs.map(m => String(m.message).trim()).slice(0, 3).reverse().join(' | ').slice(0, 260);
+            missed.push({
+              channel: 'messenger',
+              name: participant.name || 'عميلة فيسبوك',
+              phone,
+              hasAddress,
+              bundle: bundle?.name || null,
+              updatedAt: c.updated_time || null,
+              unanswered: !!lastFromCustomer,
+              snippet,
+            });
+          }
+        }
+      } catch (e) {
+        fbError = String(e.message || e);
+      }
+    }
+
+    let sessionsScanned = 0;
+    if (sb) {
+      const { data: sessRows } = await sb
+        .from('chat_sessions')
+        .select('session_id,customer_name,customer_phone,cart,selected_bundle,updated_at,history')
+        .order('updated_at', { ascending: false })
+        .limit(50);
+      sessionsScanned = (sessRows || []).length;
+      for (const s of (sessRows || [])) {
+        const histText = Array.isArray(s.history)
+          ? s.history.filter(h => h.role === 'user').map(h => h.text || '').join('\n')
+          : '';
+        const phone = normalizePhone(s.customer_phone) || extractPhoneFromText(histText);
+        if (!phone || phone === '01210021115') continue;
+        if (orderedPhones.has(phone) || seenPhones.has(phone)) continue;
+        seenPhones.add(phone);
+        const ch = String(s.session_id || '').startsWith('instagram:') ? 'instagram'
+          : String(s.session_id || '').match(/^(messenger|manychat):/) ? 'messenger' : 'web';
+        const hasAddress = /(?:شارع|ش\s+|عمارة|عماره|برج|دور|شقة|شقه|محافظة|محافظه|كمبوند|مدينة|مدينه|مركز)/i.test(histText);
+        const snippet = Array.isArray(s.history)
+          ? s.history.filter(h => h.role === 'user').slice(-3).map(h => h.text || '').join(' | ').slice(0, 260)
+          : '';
+        missed.push({
+          channel: ch,
+          name: s.customer_name || 'عميل',
+          phone,
+          hasAddress,
+          bundle: s.selected_bundle || (Array.isArray(s.cart) && s.cart[0]?.name) || null,
+          updatedAt: s.updated_at || null,
+          unanswered: false,
+          snippet,
+        });
+      }
+    }
+
+    let sentToTelegram = false;
+    if (tgToken && tgChatId) {
+      const header = `🔍 فحص آخر ${fbScanned} شات ماسنجر + ${sessionsScanned} سيشن:\n` +
+        (missed.length
+          ? `⚠️ تم العثور على ${missed.length} عميل بعت رقم موبايل ومالوش أوردر مسجل:`
+          : `✅ مفيش أي عميل بعت رقم موبايل ومالوش أوردر مسجل في آخر 50 شات.`);
+      const lines = missed.map((m, idx) =>
+        `\n${idx + 1}. [${m.channel}] ${m.name} — ${m.phone}` +
+        (m.bundle ? `\n   📦 ${m.bundle}` : '') +
+        (m.hasAddress ? ' | 📍 فيها عنوان' : ' | ⚠️ بدون عنوان واضح') +
+        (m.unanswered ? ' | ⏳ آخر رسالة بدون رد' : '') +
+        `\n   💬 ${m.snippet}`
+      );
+      let fullMsg = header + lines.join('\n');
+      const chunks = [];
+      while (fullMsg.length > 3800) {
+        let cut = fullMsg.lastIndexOf('\n', 3800);
+        if (cut < 1000) cut = 3800;
+        chunks.push(fullMsg.slice(0, cut));
+        fullMsg = fullMsg.slice(cut);
+      }
+      if (fullMsg.trim()) chunks.push(fullMsg);
+      for (const text of chunks) {
+        const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: tgChatId, text }),
+        });
+        if (tgRes.ok) sentToTelegram = true;
+      }
+    }
+
+    return res.json({
+      ok: true,
+      fbScanned,
+      fbError,
+      sessionsScanned,
+      missedCount: missed.length,
+      sentToTelegram,
+      summary: missed.map(m => ({
+        channel: m.channel,
+        hasAddress: m.hasAddress,
+        bundle: m.bundle,
+        unanswered: m.unanswered,
+        updatedAt: m.updatedAt,
+      })),
+    });
+  }
+
   // ?telegram=diag — why order alerts are not arriving. Returns no secrets:
   // just whether the webhook is registered here, what Telegram last complained
   // about, and whether the configured chat is reachable at all.
