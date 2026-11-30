@@ -1267,11 +1267,14 @@ module.exports = async (req, res) => {
   if (req.query?.telegram === 'push-missed-orders') {
     const { createClient } = require('@supabase/supabase-js');
     const { extractPhoneFromText, normalizePhone } = require('../lib/chatSessionStore');
-    const { getBundleByKey } = require('../lib/adOffers');
+    const { getBundleByKey, allocateBundleUnitPrices } = require('../lib/adOffers');
     const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
     const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
     const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
     if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const { data: catalogRows } = await sb.from('products').select('id,slug,name,image_url');
+    const catalog = catalogRows || [];
 
     const { data: recentOrders } = await sb
       .from('orders')
@@ -1308,13 +1311,16 @@ module.exports = async (req, res) => {
       const bundleKey = s.selected_bundle || 'post-laser';
       const bundle = getBundleByKey(bundleKey) || getBundleByKey('post-laser');
       const name = s.customer_name || s.checkout_wizard?.details?.name || `عميلة ${ch} (${phone.slice(-4)})`;
-      const items = [{
-        id: `bundle:${bundle.key}`,
-        name: bundle.name,
-        price: bundle.bundlePrice,
+      const orderedProds = bundle.productSlugs.map(slug => catalog.find(p => p.slug === slug)).filter(Boolean);
+      const units = allocateBundleUnitPrices(orderedProds, bundle.bundlePrice);
+      const items = orderedProds.map((prod, i) => ({
+        id: Number(prod.id),
+        name: prod.name,
+        price: Number(units[i]),
         qty: 1,
-        quantity: 1,
-      }];
+        bundleSlug: bundle.slug,
+        image: prod.image_url || null,
+      }));
 
       const { data: rpcData, error: rpcErr } = await sb.rpc('create_chat_order_idempotent', {
         p_idempotency_key: `audit_lead_${phone}`,
