@@ -117,9 +117,12 @@ module.exports = async (req, res) => {
 
     const trusted = hasValidApiSecret(req);
     const body = parsedBody || {};
+    const mcContact = (body.contact && typeof body.contact === 'object') ? body.contact : body;
+    const message = body.message ?? mcContact?.last_input_text ?? mcContact?.last_text_input;
+    const sessionId = body.sessionId ?? (mcContact?.id ? `${body.channel || 'messenger'}:${mcContact.id}` : undefined);
     const {
-      message,
-      sessionId,
+      // message & sessionId resolved above (supports ManyChat Full Contact Data)
+      // sessionId resolved above
       formSubmit,
       channel,
       getCart,
@@ -150,7 +153,7 @@ module.exports = async (req, res) => {
     // ManyChat ad → bundle key (selectedBundle / selected_bundle). Map the Custom
     // User Field every turn — unresolved {{cuf_*}} or empty = bot cannot know the ad.
     // Also accept ad title text (Meta shows it in Inbox even when CF mapping is broken).
-    const bundleKeyRaw = selectedBundle ?? selected_bundle ?? body.offer ?? body.offerKey ?? null;
+    const bundleKeyRaw = selectedBundle ?? selected_bundle ?? body.offer ?? body.offerKey ?? mcContact?.custom_fields?.selected_bundle ?? null;
     const productKeyRaw =
       body.selectedProduct ??
       body.selected_product ??
@@ -303,7 +306,7 @@ module.exports = async (req, res) => {
       // Set from the verified X-Montana-Secret header only — never from the body.
       trustedCaller: trusted === true,
       sid,
-      message,
+      // message & sessionId resolved above (supports ManyChat Full Contact Data)
       formSubmit,
       channel: channelHint,
       selectedBundle: hasBundle ? String(bundleKeyRaw).trim() : null,
