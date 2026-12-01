@@ -118,7 +118,8 @@ module.exports = async (req, res) => {
     const trusted = hasValidApiSecret(req);
     const body = parsedBody || {};
     const mcContact = (body.contact && typeof body.contact === 'object') ? body.contact : body;
-    const message = body.message ?? mcContact?.last_input_text ?? mcContact?.last_text_input;
+    const isComment = !!(body.isComment || body.is_comment || body.comment === true || body.source === 'comment' || body.type === 'comment');
+    const message = body.message ?? body.commentText ?? body.comment_text ?? mcContact?.last_comment_text ?? mcContact?.last_input_text ?? mcContact?.last_text_input;
     const inferredChannel = body.channel || (mcContact?.ig_id ? 'instagram' : 'messenger');
     const sessionId = body.sessionId ?? (mcContact?.id ? `${inferredChannel}:${mcContact.id}` : undefined);
     const {
@@ -315,6 +316,7 @@ module.exports = async (req, res) => {
       resumeBot,
       hasImage: hasImage || !!imageUrl || emptyAttachmentFallback,
       imageUrl,
+      isComment,
     });
     // ManyChat (messenger/instagram) can't split a single field into
     // multiple bubbles itself — its "Send Message" steps each need their
@@ -322,7 +324,16 @@ module.exports = async (req, res) => {
     // ManyChat flow can send them as separate messages; reply1 always
     // holds the first (or only) part so it still works if nothing maps
     // reply2/reply3.
-    if (payload?.reply) {
+    if (payload?.isComment) {
+      if (channelOf(sid) !== 'web') {
+        payload.reply = String(payload.reply || '').replace(/\*\*(.*?)\*\*/g, '$1');
+        if (payload.reply1) payload.reply1 = String(payload.reply1).replace(/\*\*(.*?)\*\*/g, '$1');
+        if (payload.reply2 && payload.reply2 !== 'NONE') payload.reply2 = String(payload.reply2).replace(/\*\*(.*?)\*\*/g, '$1');
+      }
+      payload.reply1 = payload.reply1 || payload.reply || 'NONE';
+      payload.reply2 = payload.reply2 || 'NONE';
+      payload.reply3 = 'NONE';
+    } else if (payload?.reply) {
       // Facebook/Instagram/WhatsApp render Send Message text as plain text —
       // unlike chat-widget.js's formatReply(), they don't turn **bold** into
       // real bold, so the asterisks would show up literally to the customer.
