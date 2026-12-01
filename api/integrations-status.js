@@ -1142,15 +1142,53 @@ module.exports = async (req, res) => {
       }
     }
 
+    const { count: allPharmCount } = await sb
+      .from('crm_pharmacy_invoices')
+      .select('id', { count: 'exact', head: true });
+    const { data: latestPharm } = await sb
+      .from('crm_pharmacy_invoices')
+      .select('invoice_date')
+      .order('invoice_date', { ascending: false })
+      .limit(1);
+
+    const { data: storeInvoices } = await sb
+      .from('invoices')
+      .select('*')
+      .gte('created_at', `${startDate}T00:00:00Z`)
+      .lte('created_at', `${endDate}T23:59:59Z`);
+
+    const crmInvoicesNov = (storeInvoices || []).filter(i => i.source === 'doctor' || i.source === 'pharmacy' || i.source === 'crm');
+    const storeInvByProd = {};
+    for (const inv of crmInvoicesNov) {
+      const items = Array.isArray(inv.items) ? inv.items : (Array.isArray(inv.line_items) ? inv.line_items : []);
+      for (const it of items) {
+        const k = String(it.name || it.sku || 'صنف').trim();
+        const q = Number(it.qty || it.quantity || 0);
+        if (!storeInvByProd[k]) storeInvByProd[k] = { name: k, qty: 0 };
+        storeInvByProd[k].qty += q;
+      }
+    }
+
+    const { count: visitsNovCount } = await sb
+      .from('crm_visits')
+      .select('id', { count: 'exact', head: true })
+      .gte('visited_at', `${startDate}T00:00:00Z`)
+      .lte('visited_at', `${endDate}T23:59:59Z`);
+
     return res.json({
       ok: true,
       period: { startDate, endDate },
       invoicesCount: (invoices || []).length,
+      allPharmacyInvoicesCount: allPharmCount ?? null,
+      latestPharmacyInvoiceDate: latestPharm?.[0]?.invoice_date || null,
       totalSales: Math.round(totalSales),
       totalPaid: Math.round(totalPaid),
       totalUnits,
       totalBonus,
       products: Object.values(byProduct).sort((a, b) => (b.qty + b.bonus) - (a.qty + a.bonus)),
+      crmStoreInvoicesNovCount: crmInvoicesNov.length,
+      crmStoreInvoicesNovProducts: Object.values(storeInvByProd),
+      visitsNovCount: visitsNovCount ?? null,
     });
   }
 
