@@ -1093,6 +1093,67 @@ module.exports = async (req, res) => {
     });
   }
 
+  // ?action=pharmacy-last-month — non-PII aggregate of pharmacy invoices & dispensed items for last month
+  if (req.query?.action === 'pharmacy-last-month') {
+    const { createClient } = require('@supabase/supabase-js');
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const now = new Date();
+    const firstOfThisMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const firstOfLastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const lastOfLastMonth = new Date(firstOfThisMonth.getTime() - 1);
+    const startDate = firstOfLastMonth.toISOString().slice(0, 10);
+    const endDate = lastOfLastMonth.toISOString().slice(0, 10);
+
+    const { data: invoices, error } = await sb
+      .from('crm_pharmacy_invoices')
+      .select('invoice_number, invoice_date, status, line_items, subtotal, total, amount_paid, payment_type')
+      .gte('invoice_date', startDate)
+      .lte('invoice_date', endDate)
+      .neq('status', 'cancelled')
+      .order('invoice_date', { ascending: false });
+
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    const byProduct = {};
+    let totalSales = 0;
+    let totalPaid = 0;
+    let totalUnits = 0;
+    let totalBonus = 0;
+
+    for (const inv of (invoices || [])) {
+      totalSales += Number(inv.total || 0);
+      totalPaid += Number(inv.amount_paid || 0);
+      const items = Array.isArray(inv.line_items) ? inv.line_items : [];
+      for (const it of items) {
+        const key = String(it.name || it.sku || 'صنف غير مسمى').trim();
+        const qty = Number(it.qty || it.quantity || 0);
+        const bonus = Number(it.bonus_qty || it.bonus || 0);
+        const lineTotal = Number(it.line_total || (qty * Number(it.unit_price || 0)) || 0);
+        if (!byProduct[key]) byProduct[key] = { name: key, sku: it.sku || null, qty: 0, bonus: 0, totalAmount: 0 };
+        byProduct[key].qty += qty;
+        byProduct[key].bonus += bonus;
+        byProduct[key].totalAmount += lineTotal;
+        totalUnits += qty;
+        totalBonus += bonus;
+      }
+    }
+
+    return res.json({
+      ok: true,
+      period: { startDate, endDate },
+      invoicesCount: (invoices || []).length,
+      totalSales: Math.round(totalSales),
+      totalPaid: Math.round(totalPaid),
+      totalUnits,
+      totalBonus,
+      products: Object.values(byProduct).sort((a, b) => (b.qty + b.bonus) - (a.qty + a.bonus)),
+    });
+  }
+
   // ?action=chat-stats — non-PII aggregate counts of sessions & user messages by channel
   if (req.query?.action === 'chat-stats') {
     const { createClient } = require('@supabase/supabase-js');
