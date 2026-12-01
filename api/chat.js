@@ -119,10 +119,9 @@ module.exports = async (req, res) => {
     const body = parsedBody || {};
     const mcContact = (body.contact && typeof body.contact === 'object') ? body.contact : body;
     const message = body.message ?? mcContact?.last_input_text ?? mcContact?.last_text_input;
-    const sessionId = body.sessionId ?? (mcContact?.id ? `${body.channel || 'messenger'}:${mcContact.id}` : undefined);
+    const inferredChannel = body.channel || (mcContact?.ig_id ? 'instagram' : 'messenger');
+    const sessionId = body.sessionId ?? (mcContact?.id ? `${inferredChannel}:${mcContact.id}` : undefined);
     const {
-      // message & sessionId resolved above (supports ManyChat Full Contact Data)
-      // sessionId resolved above
       formSubmit,
       channel,
       getCart,
@@ -306,7 +305,7 @@ module.exports = async (req, res) => {
       // Set from the verified X-Montana-Secret header only — never from the body.
       trustedCaller: trusted === true,
       sid,
-      // message & sessionId resolved above (supports ManyChat Full Contact Data)
+      message,
       formSubmit,
       channel: channelHint,
       selectedBundle: hasBundle ? String(bundleKeyRaw).trim() : null,
