@@ -1115,10 +1115,15 @@ module.exports = async (req, res) => {
     const stats = {
       sessionsAll: initBucket(),
       messagesAll: initBucket(),
+      botRepliesAll: initBucket(),
       sessions24h: initBucket(),
       messages24h: initBucket(),
+      botReplies24h: initBucket(),
+      unanswered24h: initBucket(),
+      pausedAll: initBucket(),
       sessions7d: initBucket(),
       messages7d: initBucket(),
+      botReplies7d: initBucket(),
     };
 
     for (const r of (rows || [])) {
@@ -1129,26 +1134,39 @@ module.exports = async (req, res) => {
       else if (sid.startsWith('whatsapp:')) ch = 'whatsapp';
       else if (sid.startsWith('messenger:') || sid.startsWith('manychat:')) ch = 'messenger';
 
-      const hist = Array.isArray(r.history) ? r.history : (Array.isArray(r.messages) ? r.messages : []);
+      const hist = Array.isArray(r.history_json) ? r.history_json
+        : (Array.isArray(r.history) ? r.history : []);
       const userMsgs = hist.filter(h => h && h.role === 'user').length;
+      const modelMsgs = hist.filter(h => h && (h.role === 'model' || h.role === 'bot' || h.role === 'assistant')).length;
+      const lastEntry = hist.length ? hist[hist.length - 1] : null;
+      const isUnanswered = !!(lastEntry && lastEntry.role === 'user');
+      const isPaused = hist.some(h => typeof h?.text === 'string' && h.text.includes('__BOT_PAUSED__'));
       const ts = r.updated_at ? new Date(r.updated_at).getTime() : 0;
 
       stats.sessionsAll[ch]++;
       stats.sessionsAll.total++;
       stats.messagesAll[ch] += userMsgs;
       stats.messagesAll.total += userMsgs;
+      stats.botRepliesAll[ch] += modelMsgs;
+      stats.botRepliesAll.total += modelMsgs;
+      if (isPaused) { stats.pausedAll[ch]++; stats.pausedAll.total++; }
 
       if (ts >= weekAgo) {
         stats.sessions7d[ch]++;
         stats.sessions7d.total++;
         stats.messages7d[ch] += userMsgs;
         stats.messages7d.total += userMsgs;
+        stats.botReplies7d[ch] += modelMsgs;
+        stats.botReplies7d.total += modelMsgs;
       }
       if (ts >= dayAgo) {
         stats.sessions24h[ch]++;
         stats.sessions24h.total++;
         stats.messages24h[ch] += userMsgs;
         stats.messages24h.total += userMsgs;
+        stats.botReplies24h[ch] += modelMsgs;
+        stats.botReplies24h.total += modelMsgs;
+        if (isUnanswered) { stats.unanswered24h[ch]++; stats.unanswered24h.total++; }
       }
     }
 
@@ -1248,9 +1266,8 @@ module.exports = async (req, res) => {
       sessionsScanned = (sessRows || []).length;
       for (const s of (sessRows || [])) {
         if (/^(manychat|messenger|instagram|web):(eval-|test-)/i.test(String(s.session_id || ''))) continue;
-        const histText = Array.isArray(s.history)
-          ? s.history.filter(h => h.role === 'user').map(h => h.text || '').join('\n')
-          : '';
+        const sessHist = Array.isArray(s.history_json) ? s.history_json : (Array.isArray(s.history) ? s.history : []);
+        const histText = sessHist.filter(h => h.role === 'user').map(h => h.text || '').join('\n');
         const phone = normalizePhone(s.customer_phone) || extractPhoneFromText(histText);
         if (!phone || phone === '01210021115') continue;
         if (orderedPhones.has(phone) || seenPhones.has(phone)) continue;
@@ -1258,9 +1275,7 @@ module.exports = async (req, res) => {
         const ch = String(s.session_id || '').startsWith('instagram:') ? 'instagram'
           : String(s.session_id || '').match(/^(messenger|manychat):/) ? 'messenger' : 'web';
         const hasAddress = /(?:شارع|ش\s+|عمارة|عماره|برج|دور|شقة|شقه|محافظة|محافظه|كمبوند|مدينة|مدينه|مركز)/i.test(histText);
-        const snippet = Array.isArray(s.history)
-          ? s.history.filter(h => h.role === 'user').slice(-3).map(h => h.text || '').join(' | ').slice(0, 260)
-          : '';
+        const snippet = sessHist.filter(h => h.role === 'user').slice(-3).map(h => h.text || '').join(' | ').slice(0, 260);
         missed.push({
           channel: ch,
           name: s.customer_name || s.checkout_wizard?.details?.name || 'عميل',
