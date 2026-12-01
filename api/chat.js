@@ -72,12 +72,19 @@ async function parseSafeJsonBody(req) {
     }
     const raw = Buffer.concat(chunks).toString('utf8').trim();
     if (!raw) return {};
+    const ct = String(req.headers['content-type'] || '').toLowerCase();
+    if (ct.includes('application/x-www-form-urlencoded') && !raw.startsWith('{')) {
+      return Object.fromEntries(new URLSearchParams(raw));
+    }
     try {
       return JSON.parse(raw);
     } catch {
       try {
         return JSON.parse(sanitizeJsonControlChars(raw));
       } catch {
+        if (raw.includes('=') && !raw.startsWith('{')) {
+          return Object.fromEntries(new URLSearchParams(raw));
+        }
         const err = new Error('Invalid JSON');
         err.status = 400;
         throw err;
