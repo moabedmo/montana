@@ -1093,6 +1093,69 @@ module.exports = async (req, res) => {
     });
   }
 
+  // ?action=chat-stats — non-PII aggregate counts of sessions & user messages by channel
+  if (req.query?.action === 'chat-stats') {
+    const { createClient } = require('@supabase/supabase-js');
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const { data: rows, error } = await sb
+      .from('chat_bot_sessions')
+      .select('session_id, updated_at, history')
+      .order('updated_at', { ascending: false })
+      .limit(2000);
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    const now = Date.now();
+    const dayAgo = now - 24 * 60 * 60 * 1000;
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const initBucket = () => ({ messenger: 0, instagram: 0, whatsapp: 0, web: 0, total: 0 });
+    const stats = {
+      sessionsAll: initBucket(),
+      messagesAll: initBucket(),
+      sessions24h: initBucket(),
+      messages24h: initBucket(),
+      sessions7d: initBucket(),
+      messages7d: initBucket(),
+    };
+
+    for (const r of (rows || [])) {
+      const sid = String(r.session_id || '');
+      if (/(^|:)(eval[-_]|test[-_])/i.test(sid)) continue;
+      let ch = 'web';
+      if (sid.startsWith('instagram:')) ch = 'instagram';
+      else if (sid.startsWith('whatsapp:')) ch = 'whatsapp';
+      else if (sid.startsWith('messenger:') || sid.startsWith('manychat:')) ch = 'messenger';
+
+      const userMsgs = Array.isArray(r.history)
+        ? r.history.filter(h => h && h.role === 'user').length
+        : 0;
+      const ts = r.updated_at ? new Date(r.updated_at).getTime() : 0;
+
+      stats.sessionsAll[ch]++;
+      stats.sessionsAll.total++;
+      stats.messagesAll[ch] += userMsgs;
+      stats.messagesAll.total += userMsgs;
+
+      if (ts >= weekAgo) {
+        stats.sessions7d[ch]++;
+        stats.sessions7d.total++;
+        stats.messages7d[ch] += userMsgs;
+        stats.messages7d.total += userMsgs;
+      }
+      if (ts >= dayAgo) {
+        stats.sessions24h[ch]++;
+        stats.sessions24h.total++;
+        stats.messages24h[ch] += userMsgs;
+        stats.messages24h.total += userMsgs;
+      }
+    }
+
+    return res.json({ ok: true, rowsScanned: (rows || []).length, ...stats });
+  }
+
   // ?telegram=audit-50 — scan last 50 Messenger conversations + last 50 chat_sessions
   // for customer phone numbers/addresses with no matching order in Supabase, and send
   // the full details ONLY to the owner's private Telegram chat (no PII in HTTP response).
