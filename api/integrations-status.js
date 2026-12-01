@@ -1103,7 +1103,7 @@ module.exports = async (req, res) => {
 
     const { data: rows, error } = await sb
       .from('chat_bot_sessions')
-      .select('session_id, updated_at, history')
+      .select('*')
       .order('updated_at', { ascending: false })
       .limit(2000);
     if (error) return res.status(500).json({ ok: false, error: error.message });
@@ -1129,9 +1129,8 @@ module.exports = async (req, res) => {
       else if (sid.startsWith('whatsapp:')) ch = 'whatsapp';
       else if (sid.startsWith('messenger:') || sid.startsWith('manychat:')) ch = 'messenger';
 
-      const userMsgs = Array.isArray(r.history)
-        ? r.history.filter(h => h && h.role === 'user').length
-        : 0;
+      const hist = Array.isArray(r.history) ? r.history : (Array.isArray(r.messages) ? r.messages : []);
+      const userMsgs = hist.filter(h => h && h.role === 'user').length;
       const ts = r.updated_at ? new Date(r.updated_at).getTime() : 0;
 
       stats.sessionsAll[ch]++;
