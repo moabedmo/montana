@@ -1272,6 +1272,14 @@ module.exports = async (req, res) => {
     return res.json({ ok: true, rowsScanned: (rows || []).length, ...stats });
   }
 
+  // ?telegram=monthly-report&month=2026-11 — send monthly orders summary to Telegram
+  if (req.query?.telegram === 'monthly-report') {
+    const { sendMonthlyReport } = require('../lib/dailyDigest');
+    const month = typeof req.query?.month === 'string' ? req.query.month : null;
+    const result = await sendMonthlyReport(month);
+    return res.json(result);
+  }
+
   // ?telegram=audit-50 — scan last 50 Messenger conversations + last 50 chat_sessions
   // for customer phone numbers/addresses with no matching order in Supabase, and send
   // the full details ONLY to the owner's private Telegram chat (no PII in HTTP response).
