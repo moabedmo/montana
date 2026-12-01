@@ -1591,21 +1591,77 @@ async function loadMessages() {
 
 async function loadReturns() {
     const rows = await api('return_requests', 'GET', null, '?select=*&order=created_at.desc&limit=100');
-    const statusMap = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض', completed: 'مكتمل' };
     document.getElementById('returnsTable').innerHTML = rows.length ? rows.map(r => `<tr>
         <td dir="ltr">${r.order_number}</td>
-        <td>${r.customer_name}</td>
-        <td dir="ltr">${r.customer_phone}</td>
-        <td>${r.reason}</td>
-        <td style="max-width:200px;font-size:12px">${r.details || '—'}</td>
+        <td>${escHtml(r.customer_name || '')}</td>
+        <td dir="ltr">${escHtml(r.customer_phone || '')}</td>
+        <td>${escHtml(r.reason || '')}</td>
+        <td style="max-width:240px;font-size:12px">${escHtml(r.details || '—')}</td>
         <td><select class="status-select" onchange="updateReturnStatus(${r.id}, this.value)">
-            <option value="pending" ${r.status==='pending'?'selected':''}>قيد المراجعة</option>
-            <option value="approved" ${r.status==='approved'?'selected':''}>مقبول</option>
+            <option value="pending" ${r.status==='pending'?'selected':''}>بانتظار الاستلام</option>
+            <option value="approved" ${r.status==='approved'?'selected':''}>تم إعادة الإرسال</option>
             <option value="rejected" ${r.status==='rejected'?'selected':''}>مرفوض</option>
-            <option value="completed" ${r.status==='completed'?'selected':''}>مكتمل</option>
+            <option value="completed" ${r.status==='completed'?'selected':''}>مؤكد (بالمخزون)</option>
         </select></td>
         <td>${new Date(r.created_at).toLocaleDateString('ar')}</td>
-    </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات إرجاع</td></tr>';
+        <td style="white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap">
+            ${r.status !== 'completed' ? `<button type="button" class="btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer" onclick="confirmReturnReceived(${r.id}, '${escHtml(r.order_number)}')" title="تأكيد الاستلام وإرجاع الكمية للمخزون"><i class="fas fa-check"></i> مؤكد (استلام + مخزون)</button>` : '<span style="color:#059669;font-size:11px;font-weight:700">✓ بالمخزون</span>'}
+            <button type="button" class="btn-sm" style="background:#0d9488;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer" onclick="reshipReturnedOrder(${r.id}, '${escHtml(r.order_number)}')" title="إعادة إرسال الشحنة لبوسطة مرة تانية"><i class="fas fa-truck"></i> إرسال تاني</button>
+        </td>
+    </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات إرجاع</td></tr>';
+}
+
+async function syncBostaReturns() {
+    const btn = document.getElementById('syncBostaReturnsBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري المزامنة...'; }
+    try {
+        const res = await fetch('/api/send-telegram?action=bosta-sync-returns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل المزامنة');
+        toast(`تم فحص ${data.checked || 0} شحنة — مرتجعات جديدة: ${data.syncedCount || 0}`);
+        await loadReturns();
+    } catch (e) {
+        toast(e.message || 'فشل مزامنة مرتجعات بوسطة', 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> مزامنة مرتجعات بوسطة'; }
+    }
+}
+
+async function confirmReturnReceived(returnId, orderNumber) {
+    if (!confirm(`تأكيد استلام مرتجع الأوردر ${orderNumber} وإرجاع منتجاته للمخزون؟`)) return;
+    try {
+        const res = await fetch('/api/send-telegram?action=bosta-return-confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ returnId, orderNumber }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل التأكيد');
+        const cnt = (data.restockedItems || []).length;
+        toast(data.alreadyConfirmed ? 'تم تأكيده مسبقاً' : `تم تأكيد الاستلام وإرجاع ${cnt} صنف للمخزون ✅`);
+        await loadReturns();
+        if (typeof loadProducts === 'function') loadProducts();
+    } catch (e) {
+        toast(e.message || 'فشل تأكيد الاستلام', 'error');
+    }
+}
+
+async function reshipReturnedOrder(returnId, orderNumber) {
+    if (!confirm(`إعادة إرسال الأوردر ${orderNumber} لبوسطة بشحنة جديدة؟`)) return;
+    try {
+        const res = await fetch('/api/send-telegram?action=bosta-reship', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ returnId, orderNumber }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل إعادة الإرسال');
+        toast(`تم إعادة الإرسال لبوسطة برقم تتبع: ${data.tracking_number || ''} 🚚`);
+        await loadReturns();
+        if (typeof loadOrders === 'function') loadOrders();
+    } catch (e) {
+        toast(e.message || 'فشل إعادة الإرسال لبوسطة', 'error');
+    }
 }
 
 async function updateReturnStatus(id, status) {

@@ -685,9 +685,13 @@
 
             <!-- ===== RETURNS ===== -->
             <div class="page" id="page-returns">
+                <div class="page-actions" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <button class="btn-primary" id="syncBostaReturnsBtn" onclick="syncBostaReturns()"><i class="fas fa-sync-alt"></i> مزامنة مرتجعات بوسطة</button>
+                    <span style="font-size:12px;color:var(--muted)">تظهر هنا طلبات الإرجاع والمرتجعات التلقائية من بوسطة — اضغطي «مؤكد» عند استلام الشحنة لإرجاعها للمخزون، أو «إرسال لبوسطة تاني» لإعادة شحنها.</span>
+                </div>
                 <div class="table-wrap">
                     <table class="data-table">
-                        <thead><tr><th>الطلب</th><th>العميل</th><th>الهاتف</th><th>السبب</th><th>التفاصيل</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                        <thead><tr><th>الطلب</th><th>العميل</th><th>الهاتف</th><th>السبب</th><th>التفاصيل</th><th>الحالة</th><th>التاريخ</th><th>الإجراءات</th></tr></thead>
                         <tbody id="returnsTable"></tbody>
                     </table>
                 </div>
