@@ -72,6 +72,7 @@ document.querySelectorAll('.nav-link').forEach(link => {
         }
         if (page === 'returns') loadReturns();
         if (page === 'invoices') { loadInvoicesPage(); loadAdminSalesReport(); }
+        if (page === 'accounting') loadAccountingPage();
         if (page === 'crm') loadCrmPage();
         if (page === 'settings') loadSettings();
     });
@@ -1785,6 +1786,244 @@ async function deleteInvoiceRecord(id, hadStock) {
     } catch (e) {
         toast('تعذّر حذف الفاتورة: ' + e.message, 'error');
     }
+}
+
+// ===== ACCOUNTING (الحسابات وتقفيل الشهر) =====
+let _lastAccountingData = null;
+
+function defaultAccountingMonth() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function collectAccountingExpenseInputs() {
+    const val = (id) => Number(document.getElementById(id)?.value || 0);
+    const metaInput = document.getElementById('acc_metaAdsManual');
+    return {
+        metaAdsManual: metaInput && metaInput.value !== '' ? Number(metaInput.value) : null,
+        tiktokAds: val('acc_tiktokAds'),
+        googleAds: val('acc_googleAds'),
+        bostaShippingCost: val('acc_bostaShippingCost'),
+        cogs: val('acc_cogs'),
+        packaging: val('acc_packaging'),
+        salaries: val('acc_salaries'),
+        otherExpenses: val('acc_otherExpenses'),
+        jumiaCommissionPct: val('acc_jumiaCommissionPct'),
+        amazonCommissionPct: val('acc_amazonCommissionPct'),
+        notes: document.getElementById('acc_notes')?.value || '',
+    };
+}
+
+async function loadAccountingPage() {
+    const inp = document.getElementById('accountingMonthInput');
+    if (inp && !inp.value) inp.value = defaultAccountingMonth();
+    const month = inp?.value || defaultAccountingMonth();
+    const box = document.getElementById('accountingContent');
+    const badge = document.getElementById('accountingStatusBadge');
+    if (box) box.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)"><i class="fas fa-spinner fa-spin"></i> جاري تجميع أرقام الشهر من بوسطة وميتا وجوميا وأمازون...</div>';
+    try {
+        const hdrs = await authHeaders();
+        const res = await fetch(`/api/integrations-status?action=accounting-summary&month=${encodeURIComponent(month)}`, { headers: hdrs });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل تحميل الحسابات');
+        _lastAccountingData = data;
+
+        const isClosed = !!data.closed;
+        const view = isClosed && data.closedSnapshot ? data.closedSnapshot : data;
+        const a = view.autoData || data.autoData;
+        const exp = view.expenses || data.expenses;
+        const t = view.totals || data.totals;
+        const b = a.bosta || {};
+        const m = a.metaAds || {};
+        const j = a.jumia || {};
+        const am = a.amazon || {};
+        const ph = a.pharmacy || {};
+
+        if (badge) {
+            badge.innerHTML = isClosed
+                ? `<span style="background:#059669;color:#fff;padding:4px 12px;border-radius:999px;font-size:12px">✅ الشهر مُقفل (${new Date(data.closedAt).toLocaleDateString('ar-EG')})</span>`
+                : `<span style="background:#f59e0b;color:#fff;padding:4px 12px;border-radius:999px;font-size:12px">⏳ مفتوح (يتحدث أوتوماتيك)</span>`;
+        }
+
+        const dis = isClosed ? 'disabled' : '';
+        const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
+
+        box.innerHTML = `
+            <div class="stats-grid" style="margin-bottom:20px">
+                <div class="stat-card green"><div class="stat-icon"><i class="fas fa-coins"></i></div><div class="stat-info"><h3>${fmt(t.netSalesAfterMarketplaces)} ج</h3><span>صافي المبيعات المُسلّمة</span></div></div>
+                <div class="stat-card blue"><div class="stat-icon"><i class="fas fa-bullhorn"></i></div><div class="stat-info"><h3>${fmt(t.totalAds)} ج</h3><span>إجمالي الإعلانات (ROAS: ${t.roas}x)</span></div></div>
+                <div class="stat-card gold"><div class="stat-icon"><i class="fas fa-receipt"></i></div><div class="stat-info"><h3>${fmt(t.totalOperatingExpenses)} ج</h3><span>إجمالي المصاريف والتكاليف</span></div></div>
+                <div class="stat-card ${t.netProfit >= 0 ? 'purple' : 'red'}"><div class="stat-icon"><i class="fas fa-chart-line"></i></div><div class="stat-info"><h3>${fmt(t.netProfit)} ج</h3><span>صافي الربح الفعلي</span></div></div>
+            </div>
+
+            <div class="card" style="margin-bottom:18px">
+                <h3 style="margin-bottom:12px"><i class="fas fa-robot"></i> الإيرادات وحركة الشحن (تجميع أوتوماتيك لشهر ${data.month})</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>القناة / المصدر</th><th>التفاصيل والكميات</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>🚚 بوسطة — تم الاستلام (Delivered)</strong></td>
+                                <td>${b.deliveredCount || 0} أوردر من أصل ${b.sentToBostaCount || 0} اتبعت لبوسطة</td>
+                                <td style="color:#059669;font-weight:700">${fmt(b.deliveredAmount)} ج</td>
+                                <td>التحويلات المسجلة لبنكك: ${fmt(b.payoutsTotal)} ج (${b.payoutsCount || 0} دفعة)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>↩️ بوسطة — المرتجع (Returned)</strong></td>
+                                <td>${b.returnedCount || 0} أوردر مرتجع | ملغي: ${b.cancelledCount || 0}</td>
+                                <td style="color:#dc2626;font-weight:700">${fmt(b.returnedAmount)} ج</td>
+                                <td>معلّق في الطريق (مرحل): ${b.inTransitCount || 0} أوردر (${fmt(b.inTransitAmount)} ج)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>🟠 جوميا (Jumia)</strong></td>
+                                <td>${j.connected ? `مُسلّم/مكتمل: ${j.deliveredCount || 0} | مرتجع/ملغي: ${j.returnedOrCancelledCount || 0}` : `<span style="color:#dc2626">${escHtml(j.error || 'غير متصل')}</span>`}</td>
+                                <td style="font-weight:700">${fmt(j.deliveredAmount)} ج</td>
+                                <td>صافي بعد العمولة (${exp.jumiaCommissionPct || 0}%): ${fmt(t.jumiaNet)} ج</td>
+                            </tr>
+                            <tr>
+                                <td><strong>🟡 أمازون (Amazon)</strong></td>
+                                <td>${am.connected ? `مشحون/مكتمل: ${am.shippedCount || 0} | ملغي: ${am.cancelledCount || 0}` : `<span style="color:#dc2626">${escHtml(am.error || 'غير متصل')}</span>`}</td>
+                                <td style="font-weight:700">${fmt(am.shippedAmount)} ج</td>
+                                <td>صافي بعد العمولة (${exp.amazonCommissionPct || 0}%): ${fmt(t.amazonNet)} ج</td>
+                            </tr>
+                            <tr>
+                                <td><strong>🏥 فواتير الصيدليات (CRM)</strong></td>
+                                <td>${ph.invoicesCount || 0} فاتورة</td>
+                                <td style="font-weight:700">${fmt(ph.total)} ج</td>
+                                <td>المحصّل منها: ${fmt(ph.paid)} ج</td>
+                            </tr>
+                            <tr>
+                                <td><strong>📢 إعلانات ميتا (Meta Ads)</strong></td>
+                                <td>${m.connected ? `مسحوب أوتوماتيك من الحساب الإعلاني (نقرات: ${fmt(m.clicks)})` : `<span style="color:#d97706">إدخال يدوي (${escHtml(m.error || 'التوكن غير مفعّل')})</span>`}</td>
+                                <td style="color:#2563eb;font-weight:700">${fmt(m.spend)} ج</td>
+                                <td>المستخدم في الحسبة: ${fmt(t.metaSpend)} ج</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:12px"><i class="fas fa-wallet"></i> المصاريف الشهرية وتقفيل الشهر</h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+                    <div class="form-group"><label>إعلانات ميتا (تعديل يدوي اختياري — اتركه فاضي للأوتوماتيك)</label><input type="number" id="acc_metaAdsManual" placeholder="تلقائي: ${m.spend || 0}" value="${exp.metaAdsManual ?? ''}" ${dis}></div>
+                    <div class="form-group"><label>إعلانات تيك توك (ج)</label><input type="number" id="acc_tiktokAds" value="${exp.tiktokAds || 0}" ${dis}></div>
+                    <div class="form-group"><label>إعلانات جوجل (ج)</label><input type="number" id="acc_googleAds" value="${exp.googleAds || 0}" ${dis}></div>
+                    <div class="form-group"><label>مصاريف شحن بوسطة / الباقة (ج)</label><input type="number" id="acc_bostaShippingCost" value="${exp.bostaShippingCost || 0}" ${dis}></div>
+                    <div class="form-group"><label>تكلفة البضاعة المباعة COGS (ج)</label><input type="number" id="acc_cogs" value="${exp.cogs || 0}" ${dis}></div>
+                    <div class="form-group"><label>التغليف والبوكسات (ج)</label><input type="number" id="acc_packaging" value="${exp.packaging || 0}" ${dis}></div>
+                    <div class="form-group"><label>رواتب وعمولات (ج)</label><input type="number" id="acc_salaries" value="${exp.salaries || 0}" ${dis}></div>
+                    <div class="form-group"><label>مصاريف أخرى (ج)</label><input type="number" id="acc_otherExpenses" value="${exp.otherExpenses || 0}" ${dis}></div>
+                    <div class="form-group"><label>نسبة عمولة جوميا (%)</label><input type="number" step="0.5" id="acc_jumiaCommissionPct" value="${exp.jumiaCommissionPct || 0}" ${dis}></div>
+                    <div class="form-group"><label>نسبة عمولة أمازون (%)</label><input type="number" step="0.5" id="acc_amazonCommissionPct" value="${exp.amazonCommissionPct || 0}" ${dis}></div>
+                </div>
+                <div class="form-group" style="margin-top:10px"><label>ملاحظات تقفيل الشهر</label><textarea id="acc_notes" rows="2" ${dis}>${escHtml(exp.notes || '')}</textarea></div>
+                <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+                    ${isClosed
+                        ? `<button type="button" class="btn-primary btn-outline" onclick="reopenAccountingMonth()"><i class="fas fa-unlock"></i> إعادة فتح الشهر للتعديل</button>`
+                        : `<button type="button" class="btn-primary" onclick="saveAccountingExpenses()"><i class="fas fa-save"></i> حفظ المصاريف وإعادة الحساب</button>
+                           <button type="button" class="btn-primary" style="background:#059669" onclick="closeAccountingMonth()"><i class="fas fa-lock"></i> تقفيل الشهر وإرسال ملخص للتليجرام</button>`
+                    }
+                </div>
+            </div>
+        `;
+    } catch (e) {
+        if (box) box.innerHTML = `<div style="text-align:center;padding:40px;color:#dc2626">${escHtml(e.message || 'تعذر تحميل الحسابات')}</div>`;
+    }
+}
+
+async function saveAccountingExpenses() {
+    const month = document.getElementById('accountingMonthInput')?.value || defaultAccountingMonth();
+    try {
+        const hdrs = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+        const res = await fetch('/api/integrations-status?action=accounting-save', {
+            method: 'POST',
+            headers: hdrs,
+            body: JSON.stringify({ month, expenses: collectAccountingExpenseInputs() }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل الحفظ');
+        toast('تم حفظ المصاريف وتحديث صافي الربح ✅');
+        await loadAccountingPage();
+    } catch (e) {
+        toast(e.message || 'فشل الحفظ', 'error');
+    }
+}
+
+async function closeAccountingMonth() {
+    const month = document.getElementById('accountingMonthInput')?.value || defaultAccountingMonth();
+    if (!confirm(`هل أنت متأكد من تقفيل حسابات شهر ${month}؟ سيتم تجميد الأرقام وإرسال التقرير للتليجرام.`)) return;
+    try {
+        const hdrs = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+        const res = await fetch('/api/integrations-status?action=accounting-close', {
+            method: 'POST',
+            headers: hdrs,
+            body: JSON.stringify({ month, expenses: collectAccountingExpenseInputs() }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل تقفيل الشهر');
+        toast(`تم تقفيل شهر ${month} وإرسال الملخص للتليجرام 🔒✅`);
+        await loadAccountingPage();
+    } catch (e) {
+        toast(e.message || 'فشل تقفيل الشهر', 'error');
+    }
+}
+
+async function reopenAccountingMonth() {
+    const month = document.getElementById('accountingMonthInput')?.value || defaultAccountingMonth();
+    if (!confirm(`إعادة فتح شهر ${month} للتعديل؟`)) return;
+    try {
+        const hdrs = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+        const res = await fetch('/api/integrations-status?action=accounting-reopen', {
+            method: 'POST',
+            headers: hdrs,
+            body: JSON.stringify({ month }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'فشل إعادة الفتح');
+        toast(`تم إعادة فتح شهر ${month} للتعديل`);
+        await loadAccountingPage();
+    } catch (e) {
+        toast(e.message || 'فشل إعادة الفتح', 'error');
+    }
+}
+
+function exportAccountingCsv() {
+    const d = _lastAccountingData;
+    if (!d) { toast('حمّل الحسابات أولاً', 'error'); return; }
+    const view = d.closed && d.closedSnapshot ? d.closedSnapshot : d;
+    const a = view.autoData;
+    const e = view.expenses;
+    const t = view.totals;
+    const rows = [
+        ['البند', 'العدد / التفاصيل', 'المبلغ (ج)'],
+        ['بوسطة - تم الاستلام', a.bosta.deliveredCount, a.bosta.deliveredAmount],
+        ['بوسطة - مرتجع', a.bosta.returnedCount, a.bosta.returnedAmount],
+        ['بوسطة - في الطريق (معلق)', a.bosta.inTransitCount, a.bosta.inTransitAmount],
+        ['تحويلات بوسطة المستلمة', a.bosta.payoutsCount, a.bosta.payoutsTotal],
+        ['جوميا - مكتمل (صافي)', a.jumia.deliveredCount, t.jumiaNet],
+        ['أمازون - مشحون (صافي)', a.amazon.shippedCount, t.amazonNet],
+        ['فواتير الصيدليات', a.pharmacy.invoicesCount, a.pharmacy.total],
+        ['صافي المبيعات', '', t.netSalesAfterMarketplaces],
+        ['إعلانات ميتا', '', t.metaSpend],
+        ['إعلانات تيك توك', '', e.tiktokAds || 0],
+        ['إعلانات جوجل', '', e.googleAds || 0],
+        ['مصاريف شحن بوسطة', '', e.bostaShippingCost || 0],
+        ['تكلفة البضاعة COGS', '', e.cogs || 0],
+        ['التغليف', '', e.packaging || 0],
+        ['الرواتب والعمولات', '', e.salaries || 0],
+        ['مصاريف أخرى', '', e.otherExpenses || 0],
+        ['إجمالي المصاريف', '', t.totalOperatingExpenses],
+        ['صافي الربح الفعلي', '', t.netProfit],
+    ];
+    const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `montana-accounting-${d.month}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
 // ===== CRM =====

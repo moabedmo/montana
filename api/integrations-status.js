@@ -675,6 +675,48 @@ module.exports = async (req, res) => {
     }
   }
 
+  // Monthly Accounting & Month-End Closing
+  if (
+    action === 'accounting-summary' ||
+    action === 'accounting-save' ||
+    action === 'accounting-close' ||
+    action === 'accounting-reopen'
+  ) {
+    try {
+      const token = bearer(req);
+      await assertOwner(token);
+      const {
+        getMonthlyAccountingSummary,
+        saveMonthlyAccountingExpenses,
+        closeMonthlyAccounting,
+        reopenMonthlyAccounting,
+      } = require('../lib/accounting');
+      const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      const month = url.searchParams.get('month') || req.body?.month || '';
+
+      if (action === 'accounting-save') {
+        if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
+        const result = await saveMonthlyAccountingExpenses(month, req.body?.expenses || {}, token);
+        return res.json(result);
+      }
+      if (action === 'accounting-close') {
+        if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
+        const result = await closeMonthlyAccounting(month, req.body?.expenses || {}, token);
+        return res.json(result);
+      }
+      if (action === 'accounting-reopen') {
+        if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
+        const result = await reopenMonthlyAccounting(month, token);
+        return res.json(result);
+      }
+      const summary = await getMonthlyAccountingSummary(month, token);
+      return res.json(summary);
+    } catch (e) {
+      console.error('[accounting]', e);
+      return res.status(e.status || 500).json({ ok: false, error: e.message || 'Accounting error' });
+    }
+  }
+
   // Montaña AI Bot Live Inspector & Correction Trainer & Customer Follow-Up
   if (
     action === 'bot-conversations-list' ||
