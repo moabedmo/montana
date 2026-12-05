@@ -333,6 +333,17 @@ module.exports = async (req, res) => {
       payload.reply1 = payload.reply1 || payload.reply || 'NONE';
       payload.reply2 = payload.reply2 || 'NONE';
       payload.reply3 = 'NONE';
+    } else if (payload?.preserveBubbles && payload?.reply1) {
+      if (channelOf(sid) !== 'web') {
+        payload.reply = String(payload.reply || '').replace(/\*\*(.*?)\*\*/g, '$1');
+        payload.reply1 = String(payload.reply1).replace(/\*\*(.*?)\*\*/g, '$1');
+        if (payload.reply2 && payload.reply2 !== 'NONE') {
+          payload.reply2 = String(payload.reply2).replace(/\*\*(.*?)\*\*/g, '$1');
+        }
+      }
+      payload.reply1 = payload.reply1 || 'NONE';
+      payload.reply2 = payload.reply2 || 'NONE';
+      payload.reply3 = 'NONE';
     } else if (payload?.reply) {
       // Facebook/Instagram/WhatsApp render Send Message text as plain text —
       // unlike chat-widget.js's formatReply(), they don't turn **bold** into
@@ -371,7 +382,7 @@ module.exports = async (req, res) => {
           for (let i = 0; i < rawParas.length; i++) {
             const p = rawParas[i];
             const remainingParas = rawParas.length - i;
-            const remainingBubbles = 3 - parts.length;
+            const remainingBubbles = 2 - parts.length;
             const wouldExceed = cur && (cur.length + 2 + p.length > 380);
             const needToFlush = cur && (remainingParas === remainingBubbles);
             if (remainingBubbles > 1 && (wouldExceed || needToFlush)) {
@@ -386,7 +397,7 @@ module.exports = async (req, res) => {
       }
       payload.reply1 = parts[0] || 'NONE';
       payload.reply2 = parts[1] || 'NONE';
-      payload.reply3 = parts[2] || 'NONE';
+      payload.reply3 = 'NONE';
     } else if (payload?.botPaused) {
       payload.reply = '';
       payload.reply1 = 'NONE';
