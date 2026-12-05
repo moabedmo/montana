@@ -1868,6 +1868,40 @@ module.exports = async (req, res) => {
   // ?telegram=diag — why order alerts are not arriving. Returns no secrets:
   // just whether the webhook is registered here, what Telegram last complained
   // about, and whether the configured chat is reachable at all.
+  if (req.query?.telegram === 'ig-check') {
+    const tok = process.env.MESSENGER_PAGE_TOKEN || process.env.INSTAGRAM_PAGE_TOKEN;
+    if (!tok) return res.json({ ok: false, error: 'no_page_token' });
+    try {
+      const [meRes, feedRes] = await Promise.all([
+        fetch(`https://graph.facebook.com/v20.0/me?fields=id,name,instagram_business_account{id,username}&access_token=${encodeURIComponent(tok)}`),
+        fetch(`https://graph.facebook.com/v20.0/me/feed?limit=10&fields=id,message,full_picture&access_token=${encodeURIComponent(tok)}`),
+      ]);
+      const me = await meRes.json();
+      const feed = await feedRes.json();
+      let igMediaStatus = null;
+      if (me?.instagram_business_account?.id) {
+        const igId = me.instagram_business_account.id;
+        const mRes = await fetch(`https://graph.facebook.com/v20.0/${igId}/media?limit=3&fields=id,caption,media_type&access_token=${encodeURIComponent(tok)}`);
+        const mJson = await mRes.json();
+        igMediaStatus = mJson.error ? { ok: false, error: mJson.error } : { ok: true, count: (mJson.data || []).length };
+      }
+      const posts = Array.isArray(feed?.data) ? feed.data : [];
+      return res.json({
+        ok: true,
+        pageId: me?.id || null,
+        pageName: me?.name || null,
+        meError: me?.error || null,
+        igAccount: me?.instagram_business_account || null,
+        igMediaStatus,
+        fbFeedCount: posts.length,
+        fbFeedWithImageCount: posts.filter(p => p.full_picture).length,
+        fbFeedError: feed?.error || null,
+      });
+    } catch (e) {
+      return res.json({ ok: false, error: e.message });
+    }
+  }
+
   if (req.query?.telegram === 'diag') {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
