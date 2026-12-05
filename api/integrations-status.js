@@ -1326,7 +1326,7 @@ module.exports = async (req, res) => {
 
     const { data: rows, error } = await sb
       .from('orders')
-      .select('order_number, status, total, created_at, customer_name, customer_phone, customer_address')
+      .select('order_number, status, total, created_at, customer_name, customer_phone')
       .or(`customer_name.ilike.%${q}%,customer_phone.ilike.%${q}%,order_number.ilike.%${q}%`)
       .order('created_at', { ascending: false })
       .limit(5);
