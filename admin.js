@@ -2616,27 +2616,78 @@ async function sendBatchFollowups() {
         }
     }
 
-    const count = _currentFollowupCandidates.length;
-    if (!confirm(`هل تريد إرسال المتابعات التلقائية المجهزة لجميع الـ (${count}) عملاء المؤهلين دفعة واحدة؟`)) return;
+    const candidates = [..._currentFollowupCandidates];
+    const count = candidates.length;
+    if (!confirm(`هل تريد إرسال المتابعات التلقائية المجهزة لجميع الـ (${count}) عملاء المؤهلين؟`)) return;
 
     const icon = document.getElementById('followupSendAllIcon');
+    const statusMsg = document.getElementById('followupStatusMsg');
+    const tableBody = document.getElementById('followupCandidatesTable');
     if (icon) icon.className = 'fas fa-spinner fa-spin';
 
+    let sent = 0;
+    let failed = 0;
+    let lastError = '';
+
     try {
-        const res = await fetch('/api/integrations-status?action=customer-followup-batch', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ limit: 25 }),
-        });
-        const data = await res.json();
-        if (data.ok) {
-            showToast(`تم إرسال ${data.sent} رسالة متابعة بنجاح!`, 'success');
-            loadFollowupCandidates();
-        } else {
-            showToast('حدث خطأ أثناء الإرسال الجماعي: ' + (data.error || ''), 'error');
+        for (let idx = 0; idx < candidates.length; idx++) {
+            const candidate = candidates[idx];
+            if (statusMsg) statusMsg.textContent = `جاري الإرسال ${idx + 1} من ${count}... (نجح: ${sent} | فشل: ${failed})`;
+
+            const rowBtn = tableBody?.querySelectorAll('tr')[idx]?.querySelector('button');
+            if (rowBtn) {
+                rowBtn.disabled = true;
+                rowBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> إرسال...';
+            }
+
+            try {
+                const res = await fetch('/api/integrations-status?action=customer-followup-send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contactId: candidate.contactId,
+                        channel: candidate.channel,
+                        messageText: candidate.messageText,
+                    }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    sent++;
+                    if (rowBtn) {
+                        rowBtn.className = 'btn-primary';
+                        rowBtn.style.background = '#10b981';
+                        rowBtn.style.borderColor = '#10b981';
+                        rowBtn.innerHTML = '<i class="fas fa-check"></i> تم الإرسال';
+                    }
+                } else {
+                    failed++;
+                    lastError = data.error || 'خطأ غير معروف';
+                    if (rowBtn) {
+                        rowBtn.disabled = false;
+                        rowBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> فشل';
+                        rowBtn.title = lastError;
+                    }
+                }
+            } catch (err) {
+                failed++;
+                lastError = err?.message || 'خطأ في الاتصال';
+                if (rowBtn) {
+                    rowBtn.disabled = false;
+                    rowBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> خطأ';
+                }
+            }
+            await new Promise(r => setTimeout(r, 350));
         }
-    } catch (e) {
-        showToast('خطأ في الاتصال', 'error');
+
+        if (statusMsg) statusMsg.textContent = `اكتمل الإرسال: تم إرسال ${sent} بنجاح${failed ? ` وفشل ${failed}` : ''}`;
+        if (sent > 0 && failed === 0) {
+            showToast(`تم إرسال ${sent} رسالة متابعة بنجاح!`, 'success');
+            loadFollowupCandidates();
+        } else if (sent > 0) {
+            showToast(`تم إرسال ${sent} رسالة بنجاح، وفشل ${failed} (${lastError})`, 'warning');
+        } else {
+            showToast(`تعذر الإرسال للجميع (${lastError || 'خطأ غير معروف'})`, 'error');
+        }
     } finally {
         if (icon) icon.className = 'fas fa-paper-plane';
     }
