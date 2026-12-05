@@ -1314,6 +1314,50 @@ module.exports = async (req, res) => {
     return res.json({ ok: true, rowsScanned: (rows || []).length, ...stats });
   }
 
+  // ?telegram=find-order&q=غاده — non-PII check if an order exists by name/phone/order_number (sends details to Telegram)
+  if (req.query?.telegram === 'find-order') {
+    const { createClient } = require('@supabase/supabase-js');
+    const q = String(req.query?.q || '').trim();
+    if (!q) return res.status(400).json({ ok: false, error: 'q required' });
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const { data: rows, error } = await sb
+      .from('orders')
+      .select('order_number, status, total, created_at, customer_name, customer_phone, customer_address')
+      .or(`customer_name.ilike.%${q}%,customer_phone.ilike.%${q}%,order_number.ilike.%${q}%`)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const tgChatId = process.env.TELEGRAM_CHAT_ID;
+    if (tgToken && tgChatId && (rows || []).length) {
+      const msg = `🔎 نتيجة البحث عن "${q}":\n` + rows.map(r =>
+        `• ${r.order_number} | ${r.status} | ${r.total} ج | ${r.customer_name} | ${r.customer_phone}`
+      ).join('\n');
+      await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgChatId, text: msg }),
+      }).catch(() => {});
+    }
+
+    return res.json({
+      ok: true,
+      found: (rows || []).length > 0,
+      count: (rows || []).length,
+      orders: (rows || []).map(r => ({
+        order_number: r.order_number,
+        status: r.status,
+        total: r.total,
+        created_at: r.created_at,
+      })),
+    });
+  }
+
   // ?telegram=monthly-report&month=2026-11 — send monthly orders summary to Telegram
   if (req.query?.telegram === 'monthly-report') {
     const { sendMonthlyReport } = require('../lib/dailyDigest');
