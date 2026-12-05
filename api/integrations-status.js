@@ -1314,6 +1314,236 @@ module.exports = async (req, res) => {
     return res.json({ ok: true, rowsScanned: (rows || []).length, ...stats });
   }
 
+  // ?telegram=sync-100-missed — scan last 100 Messenger chats + 100 chat_bot_sessions,
+  // auto-register any customer who sent BOTH phone & address (incl. Ghada) with no existing order,
+  // and send full details to Telegram (non-PII summary in HTTP response).
+  if (req.query?.telegram === 'sync-100-missed') {
+    const { createClient } = require('@supabase/supabase-js');
+    const { extractPhoneFromText, normalizePhone } = require('../lib/chatSessionStore');
+    const { getBundleByKey, resolveBundleFromCustomerText, allocateBundleUnitPrices } = require('../lib/adOffers');
+    const { parseVolunteeredDeliveryDetails, looksLikeVolunteeredDeliveryDetails } = require('../lib/chatEngine');
+    const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+    const sbKey = process.env.SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const sb = (sbUrl && sbKey) ? createClient(sbUrl, sbKey) : null;
+    if (!sb) return res.status(500).json({ ok: false, error: 'Missing service role' });
+
+    const [{ data: recentOrders }, { data: catalogRows }] = await Promise.all([
+      sb.from('orders').select('customer_phone').order('created_at', { ascending: false }).limit(600),
+      sb.from('products').select('id,slug,name,image_url'),
+    ]);
+    const catalog = catalogRows || [];
+    const orderedPhones = new Set();
+    for (const o of (recentOrders || [])) {
+      const p = normalizePhone(o.customer_phone);
+      if (p) orderedPhones.add(p);
+    }
+
+    const fbToken = process.env.MESSENGER_PAGE_TOKEN;
+    const candidates = [];
+    const seenPhones = new Set();
+    let fbScanned = 0;
+
+    const extractGov = (txt) => {
+      const t = String(txt || '');
+      const map = [
+        [/(الجيزة|الجيزه|البراجيل|المهندسين|الدقي|الهرم|فيصل|أكتوبر|اكتوبر|الشيخ\s*زايد)/i, 'الجيزة'],
+        [/(القاهرة|القاهره|مصر\s*الجديدة|مدينة\s*نصر|المعادي|التجمع|الرحاب|الشروق|شبرا|حلوان)/i, 'القاهرة'],
+        [/(إسكندرية|اسكندرية|الاسكندرية|الإسكندرية|سموحة|ميامي|العصافره|العصافرة)/i, 'الإسكندرية'],
+        [/(الشرقية|الشرقيه|الزقازيق|العاشر|الصالحيه|الصالحية)/i, 'الشرقية'],
+        [/(الدقهلية|الدقهليه|المنصورة|المنصوره)/i, 'الدقهلية'],
+        [/(الغربية|الغربيه|طنطا|المحلة|المحله)/i, 'الغربية'],
+        [/(المنوفية|المنوفيه|شبين|قويسنا)/i, 'المنوفية'],
+        [/(القليوبية|القليوبيه|بنها|شبرا\s*الخيمة|العبور)/i, 'القليوبية'],
+        [/(البحيرة|البحيره|دمنهور|كفر\s*الدوار)/i, 'البحيرة'],
+        [/(كفر\s*الشيخ|دسوق)/i, 'كفر الشيخ'],
+        [/(أسيوط|اسيوط)/i, 'أسيوط'],
+        [/(المنيا|مغاغه|مغاغة)/i, 'المنيا'],
+        [/(سوهاج|قنا|الأقصر|الاقصر|أسوان|اسوان|الفيوم|بني\s*سويف|دمياط|بورسعيد|السويس|الإسماعيلية|الغردقة|البحر\s*الأحمر)/i, null],
+      ];
+      for (const [re, name] of map) {
+        const m = t.match(re);
+        if (m) return name || m[1];
+      }
+      return 'القاهرة';
+    };
+
+    const addrRe = /(?:شارع|ش\s+|عمارة|عماره|برج|دور|شقة|شقه|بجوار|جمب|جنب|أمام|امام|خلف|متفرع|سنترال|ميدان|قرية|قريه|مركز|مدينة|مدينه|حي|مسجد|طريق|كوبري|محطة|مترو|محافظة|محافظه|كمبوند|البراجيل)/i;
+
+    if (fbToken) {
+      try {
+        const meRes = await fetch(`https://graph.facebook.com/v19.0/me?fields=id&access_token=${encodeURIComponent(fbToken)}`);
+        const pageId = String((meRes.ok ? (await meRes.json())?.id : '') || '');
+        let nextUrl = `https://graph.facebook.com/v19.0/me/conversations?limit=50&fields=id,updated_time,participants,messages.limit(20){message,from,created_time}&access_token=${encodeURIComponent(fbToken)}`;
+        for (let page = 0; page < 2 && nextUrl; page++) {
+          const r = await fetch(nextUrl);
+          if (!r.ok) break;
+          const d = await r.json();
+          const convos = d?.data || [];
+          fbScanned += convos.length;
+          for (const c of convos) {
+            const msgs = c?.messages?.data || [];
+            const participant = (c?.participants?.data || []).find(p => String(p.id) !== pageId) || {};
+            const customerMsgs = msgs.filter(m => String(m?.from?.id || '') !== pageId && m?.message).map(m => String(m.message).trim());
+            if (!customerMsgs.length) continue;
+            const combined = [...customerMsgs].reverse().join('\n');
+            const phone = extractPhoneFromText(combined);
+            if (!phone || phone === '01210021115' || orderedPhones.has(phone) || seenPhones.has(phone)) continue;
+
+            // Find best address message (newest-first)
+            let bestName = participant.name || null;
+            let bestAddr = null;
+            for (const m of customerMsgs) {
+              if (looksLikeVolunteeredDeliveryDetails && looksLikeVolunteeredDeliveryDetails(m)) {
+                const p = parseVolunteeredDeliveryDetails(m, phone);
+                if (p?.name && (!bestName || bestName === participant.name)) bestName = p.name;
+                if (p?.address && (!bestAddr || p.address.length > bestAddr.length)) bestAddr = p.address;
+              }
+              if (!bestAddr && addrRe.test(m) && m.length >= 12) {
+                bestAddr = m;
+              }
+            }
+            if (!bestAddr && addrRe.test(combined)) {
+              const p = parseVolunteeredDeliveryDetails ? parseVolunteeredDeliveryDetails(combined, phone) : null;
+              if (p?.address) bestAddr = p.address;
+              if (p?.name && !bestName) bestName = p.name;
+            }
+            if (!bestAddr || bestAddr.length < 10) continue;
+
+            seenPhones.add(phone);
+            const allText = msgs.map(m => String(m?.message || '')).join('\n');
+            const bundle = resolveBundleFromCustomerText(combined) || resolveBundleFromCustomerText(allText) || getBundleByKey('post-laser');
+            candidates.push({
+              sid: `messenger:${participant.id || c.id}`,
+              channel: 'messenger',
+              name: bestName || 'عميلة فيسبوك',
+              phone,
+              address: bestAddr.replace(/\n+/g, '، ').slice(0, 280),
+              gov: extractGov(bestAddr + ' ' + combined),
+              bundle,
+            });
+          }
+          nextUrl = d?.paging?.next || null;
+        }
+      } catch (e) {
+        console.warn('[sync-100-missed] fb scan error:', e.message);
+      }
+    }
+
+    const { data: sessRows } = await sb
+      .from('chat_bot_sessions')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(100);
+    for (const s of (sessRows || [])) {
+      const sid = String(s.session_id || '');
+      if (/(^|:)(eval[-_]|test[-_])/i.test(sid)) continue;
+      const hist = Array.isArray(s.history_json) ? s.history_json : (Array.isArray(s.history) ? s.history : []);
+      const userMsgs = hist.filter(h => h?.role === 'user' && h.text).map(h => String(h.text).trim());
+      const combined = userMsgs.join('\n');
+      const phone = normalizePhone(s.customer_phone) || extractPhoneFromText(combined);
+      if (!phone || phone === '01210021115' || orderedPhones.has(phone) || seenPhones.has(phone)) continue;
+
+      let bestAddr = s.checkout_wizard?.details?.address || null;
+      let bestName = s.customer_name || s.checkout_wizard?.details?.name || null;
+      for (const m of [...userMsgs].reverse()) {
+        if (!bestAddr && addrRe.test(m) && m.length >= 12) bestAddr = m;
+        if (!bestName && looksLikeVolunteeredDeliveryDetails && looksLikeVolunteeredDeliveryDetails(m)) {
+          const p = parseVolunteeredDeliveryDetails(m, phone);
+          if (p?.name) bestName = p.name;
+          if (p?.address && (!bestAddr || p.address.length > bestAddr.length)) bestAddr = p.address;
+        }
+      }
+      if (!bestAddr || bestAddr.length < 10) continue;
+
+      seenPhones.add(phone);
+      const ch = sid.startsWith('instagram:') ? 'instagram'
+        : sid.startsWith('whatsapp:') ? 'whatsapp'
+        : sid.match(/^(messenger|manychat):/) ? 'messenger' : 'web';
+      const bundle = (s.selected_bundle ? getBundleByKey(s.selected_bundle) : null)
+        || resolveBundleFromCustomerText(combined)
+        || getBundleByKey('post-laser');
+      candidates.push({
+        sid,
+        channel: ch,
+        name: bestName || `عميلة ${ch}`,
+        phone,
+        address: String(bestAddr).replace(/\n+/g, '، ').slice(0, 280),
+        gov: s.checkout_wizard?.details?.governorate || extractGov(bestAddr + ' ' + combined),
+        bundle,
+      });
+    }
+
+    const registered = [];
+    for (const c of candidates) {
+      const b = c.bundle || getBundleByKey('post-laser');
+      const orderedProds = b.productSlugs.map(slug => catalog.find(p => p.slug === slug)).filter(Boolean);
+      const units = allocateBundleUnitPrices(orderedProds, b.bundlePrice);
+      const items = orderedProds.map((prod, i) => ({
+        id: Number(prod.id),
+        name: prod.name,
+        price: Number(units[i]),
+        qty: 1,
+        bundleSlug: b.slug,
+        image: prod.image_url || null,
+      }));
+      const { data: rpcData, error: rpcErr } = await sb.rpc('create_chat_order_idempotent', {
+        p_idempotency_key: `sync100_${c.phone}`,
+        p_customer: { name: c.name, phone: c.phone, address: c.address, city: c.gov },
+        p_items: items,
+        p_payment_method: 'cod',
+        p_delivery_method: 'standard',
+        p_subtotal: b.bundlePrice,
+        p_shipping_cost: 0,
+        p_discount: 0,
+        p_total: b.bundlePrice,
+        p_governorate: c.gov,
+        p_deposit_amount: 0,
+        p_chat_session_id: c.sid,
+        p_chat_channel: c.channel,
+      });
+      registered.push({
+        orderNumber: rpcData?.order?.order_number || rpcData?.order_number || null,
+        channel: c.channel,
+        gov: c.gov,
+        bundle: b.name,
+        total: b.bundlePrice,
+        name: c.name,
+        phone: c.phone,
+        address: c.address,
+        error: rpcErr?.message || null,
+      });
+    }
+
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const tgChatId = process.env.TELEGRAM_CHAT_ID;
+    if (tgToken && tgChatId) {
+      const msg = registered.length
+        ? `✅ فحص آخر ${fbScanned} شات ماسنجر + ${(sessRows || []).length} سيشن — تم تسجيل ${registered.length} أوردر كامل (رقم + عنوان):\n` +
+          registered.map((r, i) => `${i + 1}. ${r.orderNumber || 'ERR'} | ${r.name} | ${r.phone} | ${r.gov} | ${r.bundle} (${r.total} ج)\n   📍 ${r.address}`).join('\n')
+        : `✅ فحص آخر ${fbScanned} شات ماسنجر + ${(sessRows || []).length} سيشن: مفيش أي أوردر جديد ناقص برقم وعنوان كامل.`;
+      await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgChatId, text: msg.slice(0, 4000) }),
+      }).catch(() => {});
+    }
+
+    return res.json({
+      ok: true,
+      fbScanned,
+      sessionsScanned: (sessRows || []).length,
+      registeredCount: registered.length,
+      registered: registered.map(r => ({
+        orderNumber: r.orderNumber,
+        channel: r.channel,
+        gov: r.gov,
+        bundle: r.bundle,
+        total: r.total,
+        error: r.error,
+      })),
+    });
+  }
+
   // ?telegram=find-order&q=غاده — non-PII check if an order exists by name/phone/order_number (sends details to Telegram)
   if (req.query?.telegram === 'find-order') {
     const { createClient } = require('@supabase/supabase-js');
