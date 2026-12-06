@@ -1268,7 +1268,7 @@ async function loadAmazonOrders() {
     const tb = document.getElementById('amazonOrdersTable');
     const meta = document.getElementById('adminAmazonMeta');
     if (!tb) return;
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">جارٍ سحب الطلبات من أمازون…</td></tr>';
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">جارٍ سحب الطلبات من أمازون…</td></tr>';
     const days = Number(document.getElementById('adminAmazonDays')?.value || 30);
     try {
         const headers = await authHeaders();
@@ -1285,19 +1285,128 @@ async function loadAmazonOrders() {
                     ? `${Number(o.total).toLocaleString('ar-EG')} ${o.currency || 'EGP'}`
                     : '—';
                 const d = o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '—';
+                const oid = escapeHtml(o.id || '');
+                const isMfn = String(o.fulfillment || '').toUpperCase() !== 'AFN';
                 return `<tr>
-                    <td dir="ltr"><strong>${o.id || '—'}</strong></td>
-                    <td>${o.fulfillment || '—'}</td>
+                    <td dir="ltr"><strong>${oid || '—'}</strong></td>
+                    <td>${escapeHtml(o.fulfillment || '—')}</td>
                     <td>${total}</td>
-                    <td>${o.status || '—'}</td>
+                    <td>${escapeHtml(o.status || '—')}</td>
                     <td>${d}</td>
+                    <td style="white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn-primary btn-outline" style="font-size:11.5px;padding:5px 9px;" onclick="showAmazonOrderItems('${oid}')"><i class="fas fa-list"></i> المنتجات</button>
+                        ${isMfn ? `<button type="button" class="btn-primary" style="font-size:11.5px;padding:5px 9px;" onclick="openAmazonEasyShipModal('${oid}')"><i class="fas fa-truck"></i> طلب مندوب</button>
+                        <button type="button" class="btn-primary btn-outline" style="font-size:11.5px;padding:5px 9px;" onclick="printAmazonEasyShipLabel('${oid}')"><i class="fas fa-print"></i> البوليصة</button>` : ''}
+                        <a href="https://sellercentral.amazon.eg/orders-v3/order/${oid}" target="_blank" rel="noopener" class="btn-primary btn-outline" style="font-size:11.5px;padding:5px 9px;text-decoration:none;"><i class="fas fa-external-link-alt"></i> أمازون</a>
+                    </td>
                 </tr>`;
             }).join('')
-            : '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات أمازون في الفترة المحددة</td></tr>';
+            : '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات أمازون في الفترة المحددة</td></tr>';
     } catch (e) {
         console.error(e);
-        tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--danger)">${e.message || 'فشل سحب طلبات أمازون'}</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--danger)">${e.message || 'فشل سحب طلبات أمازون'}</td></tr>`;
         toast(e.message || 'فشل سحب طلبات أمازون', 'error');
+    }
+}
+
+async function showAmazonOrderItems(orderId) {
+    const drawer = document.getElementById('amazonOrderDrawer');
+    if (!drawer) return;
+    drawer.style.display = 'block';
+    drawer.innerHTML = `<div style="font-size:13px;"><i class="fas fa-spinner fa-spin"></i> جاري تحميل منتجات الطلب <strong dir="ltr">${escapeHtml(orderId)}</strong>…</div>`;
+    try {
+        const headers = await authHeaders();
+        const res = await fetch(`/api/integrations-status?action=amazon-order-items&orderId=${encodeURIComponent(orderId)}`, { headers });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const items = data.items || [];
+        drawer.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h4 style="margin:0;font-size:14px;">منتجات طلب أمازون <span dir="ltr">${escapeHtml(orderId)}</span></h4>
+                <button type="button" class="btn-primary btn-outline" style="padding:4px 10px;font-size:12px;" onclick="document.getElementById('amazonOrderDrawer').style.display='none'">إغلاق</button>
+            </div>
+            ${items.length ? items.map(it => `
+                <div style="padding:8px 10px;border-radius:8px;background:var(--bg-soft,#f8fafc);margin-bottom:6px;display:flex;justify-content:space-between;gap:12px;font-size:13px;">
+                    <div><strong>${escapeHtml(it.title || it.sku)}</strong> <span style="opacity:.7">(SKU: ${escapeHtml(it.sku)} · ASIN: ${escapeHtml(it.asin)})</span></div>
+                    <div style="white-space:nowrap;">الكمية: <strong>${it.qtyOrdered}</strong> · ${it.price != null ? `${it.price} ${escapeHtml(it.currency)}` : ''}</div>
+                </div>
+            `).join('') : '<p style="margin:0;font-size:13px;opacity:.7;">لم يتم العثور على أصناف لهذا الطلب.</p>'}`;
+    } catch (e) {
+        drawer.innerHTML = `<div style="color:var(--danger);font-size:13px;">تعذر جلب المنتجات: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function openAmazonEasyShipModal(orderId) {
+    const drawer = document.getElementById('amazonOrderDrawer');
+    if (!drawer) return;
+    drawer.style.display = 'block';
+    drawer.innerHTML = `<div style="font-size:13px;"><i class="fas fa-spinner fa-spin"></i> جاري فحص مواعيد مندوب أمازون (Easy Ship) للطلب <strong dir="ltr">${escapeHtml(orderId)}</strong>…</div>`;
+    try {
+        const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+        const res = await fetch('/api/integrations-status?action=amazon-easyship-slots', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ amazonOrderId: orderId, lengthCm: 20, widthCm: 15, heightCm: 10, weightGrams: 400 }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const slots = data.result?.timeSlots || data.result?.payload?.timeSlots || [];
+        if (!slots.length) {
+            drawer.innerHTML = `<div style="font-size:13px;">لا توجد مواعيد متاحة حالياً عبر API لهذا الطلب. <a href="https://sellercentral.amazon.eg/orders-v3/order/${escapeHtml(orderId)}" target="_blank" rel="noopener">افتح الطلب في Seller Central</a></div>`;
+            return;
+        }
+        drawer.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h4 style="margin:0;font-size:14px;">اختيار ميعاد مندوب أمازون للطلب <span dir="ltr">${escapeHtml(orderId)}</span></h4>
+                <button type="button" class="btn-primary btn-outline" style="padding:4px 10px;font-size:12px;" onclick="document.getElementById('amazonOrderDrawer').style.display='none'">إغلاق</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <select id="easyShipSlotSelect" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);min-width:260px;">
+                    ${slots.map(s => `<option value="${escapeHtml(s.slotId)}">${escapeHtml(new Date(s.startTime).toLocaleString('ar-EG'))} → ${escapeHtml(new Date(s.endTime).toLocaleTimeString('ar-EG'))}</option>`).join('')}
+                </select>
+                <button type="button" class="btn-primary" onclick="confirmAmazonEasyShip('${escapeHtml(orderId)}')"><i class="fas fa-check"></i> تأكيد طلب المندوب</button>
+            </div>`;
+    } catch (e) {
+        drawer.innerHTML = `<div style="font-size:13px;color:var(--danger);">تعذر جلب مواعيد Easy Ship: ${escapeHtml(e.message)}<br><small style="color:var(--muted)">لو حساب المطور محتاج تفعيل صلاحية Easy Ship على أمازون، تقدر تطلب المندوب مباشرة من <a href="https://sellercentral.amazon.eg/orders-v3/order/${escapeHtml(orderId)}" target="_blank" rel="noopener">Seller Central</a>.</small></div>`;
+    }
+}
+
+async function confirmAmazonEasyShip(orderId) {
+    const slotId = document.getElementById('easyShipSlotSelect')?.value;
+    if (!slotId) return;
+    try {
+        const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
+        const res = await fetch('/api/integrations-status?action=amazon-easyship-schedule', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ amazonOrderId: orderId, timeSlotId: slotId, lengthCm: 20, widthCm: 15, heightCm: 10, weightGrams: 400 }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        toast('تم حجز مندوب أمازون بنجاح! تقدر تطبع البوليصة دلوقتي.', 'success');
+        loadAmazonOrders();
+    } catch (e) {
+        toast('فشل حجز المندوب: ' + (e.message || ''), 'error');
+    }
+}
+
+async function printAmazonEasyShipLabel(orderId) {
+    try {
+        const headers = await authHeaders();
+        const res = await fetch(`/api/integrations-status?action=amazon-easyship-label&orderId=${encodeURIComponent(orderId)}`, { headers });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.pending) {
+            toast(data.message || 'البوليصة قيد التجهيز، جرب بعد ثواني', 'info');
+            return;
+        }
+        if (data.url) {
+            window.open(data.url, '_blank', 'noopener');
+        } else {
+            toast('لم يرجع رابط البوليصة من أمازون', 'error');
+        }
+    } catch (e) {
+        toast('تعذر طباعة البوليصة: ' + (e.message || ''), 'error');
     }
 }
 

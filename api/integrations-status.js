@@ -883,12 +883,20 @@ module.exports = async (req, res) => {
     action === 'amazon-aplus-update' ||
     action === 'amazon-aplus-bind' ||
     action === 'amazon-aplus-submit' ||
-    action === 'amazon-catalog-search'
+    action === 'amazon-catalog-search' ||
+    action === 'amazon-order-items' ||
+    action === 'amazon-easyship-slots' ||
+    action === 'amazon-easyship-schedule' ||
+    action === 'amazon-easyship-label'
   ) {
     try {
       const {
         assertAmazonViewer,
         listAmazonOrders,
+        getAmazonOrderItems,
+        getEasyShipTimeSlots,
+        scheduleEasyShipPackage,
+        getEasyShipLabelDocument,
         listAmazonMarketplaces,
         testAmazonConnection,
         amazonCreds,
@@ -1010,6 +1018,30 @@ module.exports = async (req, res) => {
         }
         const result = await submitAplusApproval({ contentReferenceKey });
         return res.json({ ok: true, result });
+      }
+
+      if (action === 'amazon-order-items') {
+        const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+        const orderId = url.searchParams.get('orderId') || req.body?.orderId;
+        const items = await getAmazonOrderItems(orderId);
+        return res.json({ ok: true, orderId, items });
+      }
+
+      if (action === 'amazon-easyship-slots') {
+        const result = await getEasyShipTimeSlots(req.body || {});
+        return res.json({ ok: true, result });
+      }
+
+      if (action === 'amazon-easyship-schedule') {
+        const result = await scheduleEasyShipPackage(req.body || {});
+        return res.json({ ok: true, result });
+      }
+
+      if (action === 'amazon-easyship-label') {
+        const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+        const orderId = url.searchParams.get('orderId') || req.body?.orderId;
+        const result = await getEasyShipLabelDocument({ amazonOrderId: orderId });
+        return res.json({ ok: true, ...result });
       }
 
       if (action === 'amazon-catalog-search') {
