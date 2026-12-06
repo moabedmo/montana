@@ -263,13 +263,15 @@ header.header {
    .page-header with a title + back button + that page's own action icons —
    anchor the floating switcher just below it instead of dead-center, so it
    never collides with the title or whatever that header already contains. */
-.page-header ~ .floating-lang-btn {
-    top: 75px;
+.page-header ~ .floating-lang-btn,
+body:has(.page-header) .floating-lang-btn {
+    top: 14px;
     left: 14px;
     right: auto;
     transform: none;
 }
-.page-header ~ .floating-lang-btn:hover {
+.page-header ~ .floating-lang-btn:hover,
+body:has(.page-header) .floating-lang-btn:hover {
     transform: translateY(-2px);
 }
 @media (max-width: 768px) {

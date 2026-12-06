@@ -13,7 +13,7 @@
   const langTitle = IS_EN ? 'Arabic' : 'English';
 
   const langScript = document.createElement('script');
-  langScript.src = '/js/lang-switch.js?v=2';
+  langScript.src = '/js/lang-switch.js?v=3';
   document.body.appendChild(langScript);
 
   if (!document.querySelector('script[src*="seo.js"]')) {
@@ -142,14 +142,12 @@
     const H = { ...base.header, ...U?.header };
     const N = { ...base.nav, ...U?.nav };
     const F = { ...base.footer, ...U?.footer };
-    const promo = U?.promo || base.promo;
+    const promo = (U?.promo || base.promo).filter(Boolean);
 
     const headerHTML = `
     <div class="promo-banner">
         <div class="promo-slider">
-            <span>${promo[0]}</span>
-            <span>${promo[1]}</span>
-            <span>${promo[2]}</span>
+            ${promo.map((p) => `<span>${p}</span>`).join('')}
         </div>
     </div>
     <header class="header">

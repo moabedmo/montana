@@ -32,19 +32,41 @@
     const en = isEnglishSite();
     const href = switchHref();
     const aria = en ? 'Switch to Arabic' : 'Switch to English';
+    const shortLabel = en ? 'AR' : 'EN';
 
-    document.querySelectorAll('.lang-switch, .lang-switch-action').forEach((a) => {
+    const pageHeaderActions = document.querySelector('.page-header-actions');
+    if (pageHeaderActions && !pageHeaderActions.querySelector('.lang-switch')) {
+      const btn = document.createElement('a');
+      btn.className = 'lang-switch';
+      btn.setAttribute('data-locale-toggle', '1');
+      btn.setAttribute('href', href);
+      btn.setAttribute('aria-label', aria);
+      btn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(146,117,164,0.35);background:#FAF8F5;color:#2E2537;font-size:12px;font-weight:800;text-decoration:none;';
+      btn.innerHTML = `<i class="fas fa-globe" style="color:#9275A4"></i> <span>${shortLabel}</span>`;
+      pageHeaderActions.appendChild(btn);
+    }
+
+    const headerToggles = document.querySelectorAll('.lang-switch, .lang-switch-action');
+    headerToggles.forEach((a) => {
       a.setAttribute('data-locale-toggle', '1');
       a.setAttribute('href', href);
+      a.setAttribute('aria-label', aria);
+      const lbl = a.querySelector('span');
+      if (lbl && (lbl.textContent.trim() === 'EN' || lbl.textContent.trim() === 'AR')) {
+        lbl.textContent = shortLabel;
+      }
     });
 
     let floater = document.querySelector('.floating-lang-btn');
+    if (headerToggles.length > 0) {
+      if (floater) floater.remove();
+      return;
+    }
+
     if (!floater) {
       floater = document.createElement('a');
       floater.className = 'floating-lang-btn';
-      floater.innerHTML = en
-        ? '<i class="fas fa-globe"></i> <span>AR</span>'
-        : '<i class="fas fa-globe"></i> <span>EN</span>';
+      floater.innerHTML = `<i class="fas fa-globe"></i> <span>${shortLabel}</span>`;
       document.body.appendChild(floater);
     }
     floater.setAttribute('data-locale-toggle', '1');
