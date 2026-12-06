@@ -134,6 +134,7 @@
                         <button class="filter-btn" data-status="cancelled">ملغي</button>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button class="btn-primary" style="background:#7c3aed" type="button" onclick="openDirectSaleModal()"><i class="fas fa-store"></i> بيع مباشر / صيدلية (كاش أو آجل)</button>
                         <button class="btn-primary" style="background:#0d9488" type="button" onclick="openBostaPickupModal()"><i class="fas fa-truck-pickup"></i> طلب مندوب بوسطة</button>
                         <button class="btn-primary" type="button" onclick="openManualOrderModal()"><i class="fas fa-plus"></i> إضافة طلب يدوي</button>
                     </div>
@@ -702,7 +703,8 @@
             <!-- ===== INVOICES ===== -->
             <div class="page" id="page-invoices">
                 <div class="page-actions">
-                    <button class="btn-primary" onclick="openManualInvoice()"><i class="fas fa-plus"></i> فاتورة يدوية جديدة</button>
+                    <button class="btn-primary" style="background:#7c3aed" onclick="openDirectSaleModal()"><i class="fas fa-store"></i> بيع مباشر / صيدلية (كاش أو آجل)</button>
+                    <button class="btn-primary" onclick="openManualInvoice()"><i class="fas fa-plus"></i> فاتورة يدوية كاملة</button>
                     <button class="btn-primary btn-outline" onclick="document.querySelector('[data-page=products]').click()"><i class="fas fa-box"></i> المنتجات</button>
                 </div>
                 <p style="color:var(--muted);margin-bottom:16px">فاتورة مربوطة بالنظام: اختر عميل من <strong>طلب</strong> أو <strong>CRM (دكتور/صيدلية)</strong> أو <strong>عميل متجر</strong> — أو اكتب البيانات يدوياً. أضف الأصناف من المخزون مع عرض الكمية المتاحة.</p>
@@ -719,7 +721,7 @@
                     <h3><i class="fas fa-file-invoice-dollar"></i> الفواتير المحفوظة</h3>
                     <div class="table-wrap">
                         <table class="data-table">
-                            <thead><tr><th>رقم الفاتورة</th><th>المصدر</th><th>الطلب</th><th>العميل</th><th>الإجمالي</th><th>المخزون</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
+                            <thead><tr><th>رقم الفاتورة</th><th>المصدر</th><th>الطلب</th><th>العميل</th><th>الإجمالي</th><th>الدفع</th><th>المخزون</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
                             <tbody id="invoicesTable"></tbody>
                         </table>
                     </div>

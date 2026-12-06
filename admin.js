@@ -1806,6 +1806,261 @@ function openSavedInvoice(invoiceId) {
     window.open(`invoice.html?${q.toString()}`, '_blank');
 }
 
+async function openDirectSaleModal() {
+    if (!allProducts || !allProducts.length) {
+        allProducts = await api('products', 'GET', null, '?select=*&order=id.asc') || [];
+    }
+    const html = `
+        <div class="form-row" style="display:grid;grid-template-columns:1fr 140px;gap:10px;">
+            <div class="form-group">
+                <label>اسم الصيدلية أو العميل *</label>
+                <input type="text" id="dsCustomerName" placeholder="مثال: صيدلية النور / أحمد محمد">
+            </div>
+            <div class="form-group">
+                <label>النوع</label>
+                <select id="dsCustomerType">
+                    <option value="صيدلية">صيدلية</option>
+                    <option value="شخص">شخص / عميل مباشر</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group">
+                <label>رقم التليفون <small style="color:var(--muted)">(اختياري)</small></label>
+                <input type="tel" id="dsPhone" dir="ltr" placeholder="اختياري">
+            </div>
+            <div class="form-group">
+                <label>العنوان <small style="color:var(--muted)">(اختياري)</small></label>
+                <input type="text" id="dsAddress" placeholder="اختياري">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label style="margin:0;">المنتجات والكميات (يُخصم من المخزون فوراً)</label>
+                <button type="button" class="btn-sm btn-edit" onclick="addDirectSaleRow()"><i class="fas fa-plus"></i> صنف آخر</button>
+            </div>
+            <div id="dsItemsWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+            <div class="form-group">
+                <label>طريقة الدفع</label>
+                <select id="dsPaymentType" onchange="toggleDirectSaleCreditFields()">
+                    <option value="cash">كاش (مدفوع بالكامل)</option>
+                    <option value="credit">آجل (على الحساب / جزئي)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>الإجمالي النهائي (ج.م)</label>
+                <input type="text" id="dsTotalDisplay" readonly value="0 ج.م" style="font-weight:800;color:var(--purple);background:#f8fafc;">
+            </div>
+        </div>
+
+        <div id="dsCreditFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div class="form-group">
+                <label>المبلغ المدفوع الآن (ج.م)</label>
+                <input type="number" id="dsAmountPaid" min="0" value="0" oninput="recalcDirectSaleTotal()">
+            </div>
+            <div class="form-group">
+                <label>تاريخ الاستحقاق <small style="color:var(--muted)">(اختياري)</small></label>
+                <input type="date" id="dsDueDate">
+            </div>
+        </div>
+        <div id="dsBalanceHint" style="display:none;font-size:13px;font-weight:700;color:#b45309;margin-bottom:10px;"></div>
+
+        <div class="form-group">
+            <label>ملاحظات <small style="color:var(--muted)">(اختياري)</small></label>
+            <input type="text" id="dsNotes" placeholder="مثال: تسليم مندوب / خصم جملة">
+        </div>
+
+        <button class="btn-primary" type="button" id="dsSubmitBtn" onclick="submitDirectSale()" style="width:100%;justify-content:center;padding:12px;">
+            <i class="fas fa-check"></i> تسجيل البيع والخصم من المخزون
+        </button>
+    `;
+    openModal('بيع مباشر / صيدلية (كاش أو آجل)', html);
+    addDirectSaleRow();
+}
+
+function addDirectSaleRow() {
+    const wrap = document.getElementById('dsItemsWrap');
+    if (!wrap) return;
+    const opts = (allProducts || []).map(p =>
+        `<option value="${p.id}" data-price="${Number(p.price || 0)}" data-stock="${Number(p.stock ?? 0)}">${escapeHtml(p.name)} (المخزون: ${p.stock ?? 0} — ${p.price} ج)</option>`
+    ).join('');
+    const row = document.createElement('div');
+    row.className = 'ds-item-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1fr 75px 95px 32px;gap:6px;align-items:center;';
+    const firstProd = (allProducts || [])[0];
+    row.innerHTML = `
+        <select class="ds-prod" onchange="onDirectSaleProdChange(this)" style="padding:8px;border:1px solid var(--border);border-radius:8px;">${opts}</select>
+        <input type="number" class="ds-qty" min="1" value="1" oninput="recalcDirectSaleTotal()" title="الكمية" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <input type="number" class="ds-price" min="0" value="${Number(firstProd?.price || 0)}" oninput="recalcDirectSaleTotal()" title="سعر الوحدة" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <button type="button" class="btn-sm btn-delete" onclick="this.parentElement.remove(); recalcDirectSaleTotal();" title="حذف"><i class="fas fa-times"></i></button>
+    `;
+    wrap.appendChild(row);
+    recalcDirectSaleTotal();
+}
+
+function onDirectSaleProdChange(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    const row = sel.closest('.ds-item-row');
+    const priceInput = row?.querySelector('.ds-price');
+    if (priceInput && opt) priceInput.value = Number(opt.dataset.price || 0);
+    recalcDirectSaleTotal();
+}
+
+function toggleDirectSaleCreditFields() {
+    const pt = document.getElementById('dsPaymentType')?.value;
+    const box = document.getElementById('dsCreditFields');
+    const hint = document.getElementById('dsBalanceHint');
+    const isCredit = pt === 'credit';
+    if (box) box.style.display = isCredit ? 'grid' : 'none';
+    if (hint) hint.style.display = isCredit ? 'block' : 'none';
+    recalcDirectSaleTotal();
+}
+
+function recalcDirectSaleTotal() {
+    let total = 0;
+    document.querySelectorAll('#dsItemsWrap .ds-item-row').forEach(r => {
+        const q = Math.max(0, Number(r.querySelector('.ds-qty')?.value || 0));
+        const pr = Math.max(0, Number(r.querySelector('.ds-price')?.value || 0));
+        total += q * pr;
+    });
+    const disp = document.getElementById('dsTotalDisplay');
+    if (disp) disp.value = `${total.toLocaleString('ar-EG')} ج.م`;
+    const pt = document.getElementById('dsPaymentType')?.value;
+    const hint = document.getElementById('dsBalanceHint');
+    if (hint && pt === 'credit') {
+        const paid = Math.max(0, Number(document.getElementById('dsAmountPaid')?.value || 0));
+        const rem = Math.max(0, total - paid);
+        hint.textContent = `المتبقي (آجل): ${rem.toLocaleString('ar-EG')} ج.م`;
+    }
+    return total;
+}
+
+async function submitDirectSale() {
+    const name = (document.getElementById('dsCustomerName')?.value || '').trim();
+    if (!name) { toast('اكتب اسم الصيدلية أو الشخص أولاً', 'error'); return; }
+    const customerType = document.getElementById('dsCustomerType')?.value || 'صيدلية';
+    const phone = (document.getElementById('dsPhone')?.value || '').trim();
+    const address = (document.getElementById('dsAddress')?.value || '').trim();
+    const paymentType = document.getElementById('dsPaymentType')?.value || 'cash';
+    const notesText = (document.getElementById('dsNotes')?.value || '').trim();
+    const dueDate = document.getElementById('dsDueDate')?.value || null;
+
+    const lineItems = [];
+    document.querySelectorAll('#dsItemsWrap .ds-item-row').forEach(r => {
+        const sel = r.querySelector('.ds-prod');
+        const pid = Number(sel?.value || 0);
+        const prod = (allProducts || []).find(p => Number(p.id) === pid);
+        const qty = Math.max(1, parseInt(r.querySelector('.ds-qty')?.value || '1', 10));
+        const unitPrice = Math.max(0, Number(r.querySelector('.ds-price')?.value || 0));
+        if (pid && prod && qty > 0) {
+            lineItems.push({
+                product_id: pid,
+                name: prod.name,
+                qty,
+                price: unitPrice,
+                discount_pct: 0,
+                total: qty * unitPrice,
+            });
+        }
+    });
+
+    if (!lineItems.length) { toast('أضف منتجاً واحداً على الأقل', 'error'); return; }
+    const total = lineItems.reduce((s, it) => s + it.total, 0);
+    const amountPaid = paymentType === 'cash' ? total : Math.min(total, Math.max(0, Number(document.getElementById('dsAmountPaid')?.value || 0)));
+    const balanceDue = Math.max(0, total - amountPaid);
+    const invStatus = balanceDue <= 0 ? 'paid' : 'pending';
+
+    const btn = document.getElementById('dsSubmitBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ والخصم...'; }
+
+    try {
+        const headers = { ...(await authHeaders()), Prefer: 'return=representation' };
+        const invPayload = {
+            source_type: 'manual',
+            customer_name: `${name}${customerType === 'صيدلية' && !name.includes('صيدلي') ? ' (صيدلية)' : ''}`,
+            customer_phone: phone || null,
+            customer_address: address || null,
+            invoice_date: new Date().toISOString().slice(0, 10),
+            payment_method: paymentType === 'cash' ? 'cash' : 'credit',
+            payment_type: paymentType,
+            status: invStatus,
+            line_items: lineItems,
+            subtotal: total,
+            tax: 0,
+            total,
+            amount_paid: amountPaid,
+            balance_due: balanceDue,
+            due_date: paymentType === 'credit' ? dueDate : null,
+            discount_approved: true,
+            notes: JSON.stringify({
+                customerType,
+                paymentType,
+                note: notesText,
+                summary: `${customerType} · ${paymentType === 'cash' ? 'كاش' : 'آجل'}${notesText ? ' — ' + notesText : ''}`,
+            }),
+            updated_at: new Date().toISOString(),
+        };
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(invPayload),
+        });
+        const invData = await res.json();
+        if (!res.ok || !Array.isArray(invData) || !invData[0]?.id) {
+            throw new Error(invData?.message || invData?.details || 'تعذر حفظ الفاتورة');
+        }
+        const savedInv = invData[0];
+
+        const stockRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/apply_invoice_stock`, {
+            method: 'POST',
+            headers: await authHeaders(),
+            body: JSON.stringify({
+                p_items: lineItems.map(it => ({ product_id: it.product_id, qty: it.qty })),
+                p_invoice_id: savedInv.id,
+            }),
+        });
+        const stockJson = await stockRes.json().catch(() => ({}));
+        if (!stockRes.ok) {
+            toast(`تم حفظ الفاتورة (${savedInv.invoice_number}) لكن تعذر خصم المخزون: ${stockJson?.message || ''}`, 'warning');
+        } else {
+            toast(`تم تسجيل الفاتورة ${savedInv.invoice_number || ''} والخصم من المخزون بنجاح!`, 'success');
+        }
+
+        closeModal();
+        loadDashboard();
+        if (document.getElementById('invoicesTable')) loadInvoicesPage();
+    } catch (e) {
+        toast(e.message || 'حدث خطأ أثناء الحفظ', 'error');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> تسجيل البيع والخصم من المخزون'; }
+    }
+}
+
+async function markInvoicePaid(invoiceId, totalAmount) {
+    if (!confirm('هل تم تحصيل كامل مبلغ الفاتورة الآجل؟')) return;
+    try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices?id=eq.${invoiceId}`, {
+            method: 'PATCH',
+            headers: await authHeaders(),
+            body: JSON.stringify({
+                status: 'paid',
+                amount_paid: totalAmount,
+                balance_due: 0,
+                updated_at: new Date().toISOString(),
+            }),
+        });
+        if (!res.ok) throw new Error('تعذر تحديث حالة الدفع');
+        toast('تم تسجيل التحصيل بالكامل!', 'success');
+        loadInvoicesPage();
+    } catch (e) {
+        toast(e.message || 'خطأ', 'error');
+    }
+}
+
 async function loadInvoicesPage() {
     const orders = await api('orders', 'GET', null, '?select=id,order_number,customer_name,customer_phone,total,status,created_at&order=created_at.desc&limit=50');
     const invOrdersTb = document.getElementById('invoiceOrdersTable');
@@ -1826,19 +2081,28 @@ async function loadInvoicesPage() {
     }
     const invTb = document.getElementById('invoicesTable');
     const srcMap = { order: 'طلب', doctor: 'CRM', customer: 'عميل', manual: 'يدوي' };
-    invTb.innerHTML = invoices.length ? invoices.map(inv => `<tr>
+    invTb.innerHTML = invoices.length ? invoices.map(inv => {
+        const rem = Number(inv.balance_due ?? (inv.status === 'paid' ? 0 : inv.total) ?? 0);
+        const isCredit = inv.payment_type === 'credit' || (inv.status !== 'paid' && rem > 0);
+        const payBadge = inv.status === 'paid' || rem <= 0
+            ? '<span class="status active">كاش / مدفوع</span>'
+            : `<span class="status pending">آجل (متبقي ${rem} ج)</span>`;
+        return `<tr>
         <td><strong>${inv.invoice_number}</strong></td>
         <td>${srcMap[inv.source_type] || inv.source_type || '—'}</td>
         <td>${inv.orders?.order_number || '—'}</td>
         <td>${inv.customer_name}<br><small style="color:var(--muted)">${inv.customer_phone || ''}</small></td>
         <td><strong style="color:var(--purple)">${inv.total} ج.م</strong></td>
+        <td>${payBadge}</td>
         <td>${inv.stock_deducted ? '<span class="status active">مخصوم</span>' : '<span class="status pending">—</span>'}</td>
         <td>${new Date(inv.invoice_date || inv.created_at).toLocaleDateString('ar')}</td>
-        <td>
+        <td style="white-space:nowrap;">
+            ${isCredit && rem > 0 ? `<button class="btn-sm btn-edit" style="background:#059669;color:#fff" onclick="markInvoicePaid(${inv.id}, ${Number(inv.total || 0)})" title="تحصيل الآجل"><i class="fas fa-coins"></i> تحصيل</button> ` : ''}
             <button class="btn-sm btn-edit" onclick="openSavedInvoice(${inv.id})"><i class="fas fa-eye"></i></button>
             <button class="btn-sm btn-delete" onclick="deleteInvoiceRecord(${inv.id}, ${inv.stock_deducted ? 'true' : 'false'})"><i class="fas fa-trash"></i></button>
         </td>
-    </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">لا توجد فواتير محفوظة — أنشئ فاتورة من طلب واحفظها</td></tr>';
+    </tr>`;
+    }).join('') : '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--muted)">لا توجد فواتير محفوظة — أنشئ فاتورة من طلب واحفظها</td></tr>';
 }
 
 async function loadAdminSalesReport() {
