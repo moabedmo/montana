@@ -701,11 +701,65 @@ async function submitManualOrder(e) {
 }
 
 async function loadOrders(status = 'all') {
-    let query = '?select=*&order=created_at.desc';
-    if (status !== 'all') query += `&status=eq.${status}`;
-    const orders = await api('orders', 'GET', null, query);
     const tb = document.getElementById('ordersTable');
-    tb.innerHTML = orders.length ? orders.map(o => `<tr>
+    let orders = [];
+    let directInvoices = [];
+
+    if (status !== 'direct') {
+        let query = '?select=*&order=created_at.desc';
+        if (status !== 'all') query += `&status=eq.${status}`;
+        orders = (await api('orders', 'GET', null, query)) || [];
+    }
+    if (status === 'all' || status === 'direct' || status === 'pending' || status === 'delivered') {
+        try {
+            let invQuery = '?select=*&source_type=eq.manual&order=created_at.desc&limit=100';
+            if (status === 'pending') invQuery += '&status=eq.pending';
+            if (status === 'delivered') invQuery += '&status=eq.paid';
+            directInvoices = (await api('invoices', 'GET', null, invQuery)) || [];
+        } catch {
+            directInvoices = [];
+        }
+    }
+
+    const combined = [
+        ...orders.map(o => ({ _kind: 'order', _ts: new Date(o.created_at).getTime() || 0, data: o })),
+        ...directInvoices.map(inv => ({ _kind: 'invoice', _ts: new Date(inv.created_at || inv.invoice_date).getTime() || 0, data: inv })),
+    ].sort((a, b) => b._ts - a._ts);
+
+    tb.innerHTML = combined.length ? combined.map(entry => {
+        if (entry._kind === 'invoice') {
+            const inv = entry.data;
+            const total = Number(inv.total || 0);
+            const paid = Number(inv.amount_paid || 0);
+            const rem = Number(inv.balance_due ?? (inv.status === 'paid' ? 0 : total));
+            const isPaid = inv.status === 'paid' || rem <= 0;
+            const payBadge = isPaid
+                ? `<span class="status active">مدفوع (${inv.payment_type === 'credit' ? 'آجل مسدد' : 'كاش'})</span>`
+                : `<span class="status pending">آجل · متبقي ${rem.toLocaleString('ar-EG')} ج</span>`;
+            return `<tr style="background:rgba(124,58,237,0.03)">
+                <td>
+                    <strong>${escapeHtml(inv.invoice_number || '')}</strong><br>
+                    <span style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:10px;background:#f3e8ff;color:#7c3aed;font-size:11px;font-weight:700;">بيع مباشر</span>
+                </td>
+                <td>${escapeHtml(inv.customer_name || '-')}<br><small style="color:var(--muted)">${escapeHtml(inv.customer_phone || '')}</small></td>
+                <td>
+                    <strong style="color:var(--purple)">${total.toLocaleString('ar-EG')} ج.م</strong>
+                    ${!isPaid && paid > 0 ? `<br><small style="color:#059669">مدفوع: ${paid.toLocaleString('ar-EG')} ج</small>` : ''}
+                </td>
+                <td>${payBadge}</td>
+                <td>${!isPaid
+                    ? `<button type="button" class="btn-sm" style="background:#059669;color:#fff;border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer;border:none" onclick="openInvoicePaymentModal(${inv.id})"><i class="fas fa-coins"></i> سداد / تحصيل</button>`
+                    : `<span style="color:#059669;font-size:12px;font-weight:700;">✔ مسدد بالكامل</span>`}</td>
+                <td>${new Date(inv.invoice_date || inv.created_at).toLocaleDateString('ar')}</td>
+                <td style="white-space:nowrap;">
+                    <button class="btn-sm btn-edit" onclick="openSavedInvoice(${inv.id})" title="طباعة / عرض الفاتورة"><i class="fas fa-print"></i></button>
+                    ${!isPaid ? `<button class="btn-sm btn-edit" style="background:#059669;color:#fff" onclick="openInvoicePaymentModal(${inv.id})" title="سداد كلي أو جزئي"><i class="fas fa-hand-holding-usd"></i></button>` : ''}
+                    <button class="btn-sm btn-delete" onclick="deleteInvoiceAndRefresh(${inv.id}, ${inv.stock_deducted ? 'true' : 'false'})" title="حذف"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+        }
+        const o = entry.data;
+        return `<tr>
         <td><strong>${o.order_number}</strong></td>
         <td>${o.customer_name || '-'}<br><small style="color:var(--muted)">${o.customer_phone || ''}</small></td>
         <td><strong style="color:var(--purple)">${o.total} ج.م</strong></td>
@@ -728,7 +782,8 @@ async function loadOrders(status = 'all') {
         <td><button class="btn-sm btn-edit" onclick="viewOrder(${o.id})"><i class="fas fa-eye"></i></button>
             <button class="btn-sm btn-edit" onclick="openOrderInvoice(${o.id})" title="فاتورة"><i class="fas fa-file-invoice"></i></button>
             <button class="btn-sm btn-delete" onclick="deleteOrder(${o.id}, '${o.order_number}')" title="حذف"><i class="fas fa-trash"></i></button></td>
-    </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات</td></tr>';
+    </tr>`;
+    }).join('') : '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">لا توجد طلبات</td></tr>';
 }
 
 function printBostaAwb(deliveryId, orderId) {
@@ -2069,6 +2124,9 @@ async function submitDirectSale(printAfter = false) {
 
         closeModal();
         loadDashboard();
+        if (document.getElementById('ordersTable')) {
+            loadOrders(document.querySelector('#page-orders .filter-bar .filter-btn.active')?.dataset.status || 'all');
+        }
         if (document.getElementById('invoicesTable')) loadInvoicesPage();
         if (printAfter) openSavedInvoice(savedInv.id, true);
     } catch (e) {
@@ -2078,25 +2136,81 @@ async function submitDirectSale(printAfter = false) {
     }
 }
 
-async function markInvoicePaid(invoiceId, totalAmount) {
-    if (!confirm('هل تم تحصيل كامل مبلغ الفاتورة الآجل؟')) return;
+async function openInvoicePaymentModal(invoiceId) {
+    try {
+        const rows = await api('invoices', 'GET', null, `?id=eq.${invoiceId}&select=*`);
+        const inv = Array.isArray(rows) ? rows[0] : null;
+        if (!inv) { toast('لم يتم العثور على الفاتورة', 'error'); return; }
+        const total = Number(inv.total || 0);
+        const prevPaid = Number(inv.amount_paid || 0);
+        const rem = Math.max(0, Number(inv.balance_due ?? (total - prevPaid)));
+        openModal(`سداد فاتورة ${inv.invoice_number || ''}`, `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid var(--border);font-size:13.5px;line-height:1.8;">
+                    <div><strong>العميل / الصيدلية:</strong> ${escapeHtml(inv.customer_name || '-')}</div>
+                    <div><strong>إجمالي الفاتورة:</strong> ${total.toLocaleString('ar-EG')} ج.م</div>
+                    <div><strong>المدفوع سابقاً:</strong> <span style="color:#059669;font-weight:700">${prevPaid.toLocaleString('ar-EG')} ج.م</span></div>
+                    <div><strong>المتبقي حالياً:</strong> <span style="color:#b45309;font-weight:800">${rem.toLocaleString('ar-EG')} ج.م</span></div>
+                </div>
+                <div class="form-group">
+                    <label>المبلغ المحصّل الآن (ج.م) — اكتب المبلغ كله أو جزء منه</label>
+                    <input type="number" id="payInvAmountNow" min="1" max="${rem}" value="${rem}" style="font-weight:800;font-size:15px;">
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-sm btn-edit" onclick="document.getElementById('payInvAmountNow').value=${rem}">سداد الكل (${rem} ج)</button>
+                    ${rem >= 2 ? `<button type="button" class="btn-sm btn-edit" onclick="document.getElementById('payInvAmountNow').value=${Math.round(rem / 2)}">نصف المبلغ (${Math.round(rem / 2)} ج)</button>` : ''}
+                </div>
+                <button type="button" class="btn-primary" id="payInvSubmitBtn" onclick="submitInvoicePayment(${inv.id}, ${total}, ${prevPaid})" style="width:100%;justify-content:center;padding:12px;background:#059669;">
+                    <i class="fas fa-check"></i> تأكيد السداد
+                </button>
+            </div>
+        `);
+    } catch (e) {
+        toast(e.message || 'تعذر فتح شاشة السداد', 'error');
+    }
+}
+
+async function submitInvoicePayment(invoiceId, total, prevPaid) {
+    const payNow = Math.max(0, Number(document.getElementById('payInvAmountNow')?.value || 0));
+    if (payNow <= 0) { toast('اكتب مبلغ أكبر من صفر', 'error'); return; }
+    const newPaid = Math.min(total, prevPaid + payNow);
+    const newBalance = Math.max(0, total - newPaid);
+    const newStatus = newBalance <= 0 ? 'paid' : 'pending';
+    const btn = document.getElementById('payInvSubmitBtn');
+    if (btn) btn.disabled = true;
     try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices?id=eq.${invoiceId}`, {
             method: 'PATCH',
             headers: await authHeaders(),
             body: JSON.stringify({
-                status: 'paid',
-                amount_paid: totalAmount,
-                balance_due: 0,
+                amount_paid: newPaid,
+                balance_due: newBalance,
+                status: newStatus,
                 updated_at: new Date().toISOString(),
             }),
         });
-        if (!res.ok) throw new Error('تعذر تحديث حالة الدفع');
-        toast('تم تسجيل التحصيل بالكامل!', 'success');
-        loadInvoicesPage();
+        if (!res.ok) throw new Error('تعذر تحديث السداد');
+        toast(newBalance <= 0 ? 'تم سداد الفاتورة بالكامل!' : `تم تحصيل ${payNow} ج — المتبقي ${newBalance} ج`, 'success');
+        closeModal();
+        if (document.getElementById('ordersTable')) {
+            loadOrders(document.querySelector('#page-orders .filter-bar .filter-btn.active')?.dataset.status || 'all');
+        }
+        if (document.getElementById('invoicesTable')) loadInvoicesPage();
     } catch (e) {
-        toast(e.message || 'خطأ', 'error');
+        toast(e.message || 'خطأ في السداد', 'error');
+        if (btn) btn.disabled = false;
     }
+}
+
+async function deleteInvoiceAndRefresh(invoiceId, stockDeducted) {
+    await deleteInvoiceRecord(invoiceId, stockDeducted);
+    if (document.getElementById('ordersTable')) {
+        loadOrders(document.querySelector('#page-orders .filter-bar .filter-btn.active')?.dataset.status || 'all');
+    }
+}
+
+async function markInvoicePaid(invoiceId) {
+    return openInvoicePaymentModal(invoiceId);
 }
 
 async function loadInvoicesPage() {
