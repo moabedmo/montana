@@ -1806,9 +1806,14 @@ function openSavedInvoice(invoiceId) {
     window.open(`invoice.html?${q.toString()}`, '_blank');
 }
 
+let _directSaleProducts = [];
+
 async function openDirectSaleModal() {
-    if (!allProducts || !allProducts.length) {
-        allProducts = await api('products', 'GET', null, '?select=*&order=id.asc') || [];
+    try {
+        _directSaleProducts = await api('products', 'GET', null, '?select=id,name,price,stock,is_active&is_active=eq.true&order=name') || [];
+    } catch (e) {
+        toast('تعذر تحميل المنتجات: ' + (e.message || ''), 'error');
+        return;
     }
     const html = `
         <div class="form-row" style="display:grid;grid-template-columns:1fr 140px;gap:10px;">
@@ -1852,7 +1857,7 @@ async function openDirectSaleModal() {
                 </select>
             </div>
             <div class="form-group">
-                <label>الإجمالي النهائي (ج.م)</label>
+                <label>الإجمالي النهائي (ج.م) <small style="color:#059669;font-weight:700;">· شحن: 0 ج.م</small></label>
                 <input type="text" id="dsTotalDisplay" readonly value="0 ج.م" style="font-weight:800;color:var(--purple);background:#f8fafc;">
             </div>
         </div>
@@ -1885,13 +1890,13 @@ async function openDirectSaleModal() {
 function addDirectSaleRow() {
     const wrap = document.getElementById('dsItemsWrap');
     if (!wrap) return;
-    const opts = (allProducts || []).map(p =>
+    const opts = (_directSaleProducts || []).map(p =>
         `<option value="${p.id}" data-price="${Number(p.price || 0)}" data-stock="${Number(p.stock ?? 0)}">${escapeHtml(p.name)} (المخزون: ${p.stock ?? 0} — ${p.price} ج)</option>`
     ).join('');
     const row = document.createElement('div');
     row.className = 'ds-item-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 75px 95px 32px;gap:6px;align-items:center;';
-    const firstProd = (allProducts || [])[0];
+    const firstProd = (_directSaleProducts || [])[0];
     row.innerHTML = `
         <select class="ds-prod" onchange="onDirectSaleProdChange(this)" style="padding:8px;border:1px solid var(--border);border-radius:8px;">${opts}</select>
         <input type="number" class="ds-qty" min="1" value="1" oninput="recalcDirectSaleTotal()" title="الكمية" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
@@ -1953,7 +1958,7 @@ async function submitDirectSale() {
     document.querySelectorAll('#dsItemsWrap .ds-item-row').forEach(r => {
         const sel = r.querySelector('.ds-prod');
         const pid = Number(sel?.value || 0);
-        const prod = (allProducts || []).find(p => Number(p.id) === pid);
+        const prod = (_directSaleProducts || []).find(p => Number(p.id) === pid);
         const qty = Math.max(1, parseInt(r.querySelector('.ds-qty')?.value || '1', 10));
         const unitPrice = Math.max(0, Number(r.querySelector('.ds-price')?.value || 0));
         if (pid && prod && qty > 0) {
