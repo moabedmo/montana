@@ -27,6 +27,29 @@
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+
+  <!-- Live Products -->
+  <url>
+    <loc>https://www.montana.com.eg/product/whitening-cream</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/whitening-cream"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/product/whitening-cream"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/product/hand-body-lotion</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/hand-body-lotion"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/product/hand-body-lotion"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/product/whitening-cleanser</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/whitening-cleanser"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/product/whitening-cleanser"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
   <url>
     <loc>https://www.montana.com.eg/product/acne-facial-cleanser</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/acne-facial-cleanser"/>
@@ -35,30 +58,46 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.montana.com.eg/product/brightening-facial-cleanser</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.montana.com.eg/product/acne-treatment-cream</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.montana.com.eg/product/brightening-cream</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://www.montana.com.eg/product/post-laser-cream</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/post-laser-cream"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/product/post-laser-cream"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Live Routine Bundles -->
+  <url>
+    <loc>https://www.montana.com.eg/bundle/post-laser-glow</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.montana.com.eg/product/acne-treatment-set</loc>
+    <loc>https://www.montana.com.eg/bundle/body-brightening-duo</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://www.montana.com.eg/bundle/face-brightening-duo</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/bundle/clear-skin-duo</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/bundle/brightening-routine</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/bundle/face-and-body</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Info & Trust Pages -->
   <url>
     <loc>https://www.montana.com.eg/about.html</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/about.html"/>
@@ -74,22 +113,17 @@
   <url>
     <loc>https://www.montana.com.eg/faq.html</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.montana.com.eg/ingredients.html</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.montana.com.eg/privacy.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://www.montana.com.eg/terms.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
+    <loc>https://www.montana.com.eg/llms.txt</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.montana.com.eg/en/about.html</loc>
@@ -104,6 +138,6 @@
   <url>
     <loc>https://www.montana.com.eg/en/faq.html</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.6</priority>
   </url>
 </urlset>
