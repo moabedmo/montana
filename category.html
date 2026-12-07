@@ -276,9 +276,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-block: 30px 20px;
-        padding-bottom: 12px;
-        border-bottom: 2px solid rgba(146, 117, 164, 0.12);
+        margin-block: 52px 26px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(216, 181, 89, 0.35);
       }
       .shop-section-title {
         font-size: 22px;
@@ -478,23 +478,26 @@
       .lux-prod-img-box {
         position: relative;
         aspect-ratio: 1/1;
-        border-radius: 12px;
+        border-radius: 14px;
         overflow: hidden;
-        margin-bottom: 12px;
-        background: #FFFFFF;
+        margin-bottom: 14px;
+        background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #F6F3F8 72%, #EDE7F2 100%);
+        border: 1px solid rgba(146, 117, 164, 0.12);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 10px;
+        padding: 16px;
       }
       .lux-prod-img-box img {
         max-height: 100%;
         max-width: 100%;
         object-fit: contain;
-        transition: transform 0.3s ease;
+        filter: drop-shadow(0 12px 22px rgba(45, 27, 61, 0.12));
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
       }
       .lux-product-card:hover .lux-prod-img-box img {
-        transform: scale(1.06);
+        transform: scale(1.07) translateY(-3px);
+        filter: drop-shadow(0 16px 26px rgba(146, 117, 164, 0.24));
       }
       .lux-prod-stars {
         display: flex;
