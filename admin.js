@@ -752,6 +752,7 @@ async function loadOrders(status = 'all') {
                     : `<span style="color:#059669;font-size:12px;font-weight:700;">✔ مسدد بالكامل</span>`}</td>
                 <td>${new Date(inv.invoice_date || inv.created_at).toLocaleDateString('ar')}</td>
                 <td style="white-space:nowrap;">
+                    <button class="btn-sm btn-edit" onclick="openDirectSaleModal(${inv.id})" title="تعديل الفاتورة"><i class="fas fa-edit"></i></button>
                     <button class="btn-sm btn-edit" onclick="openSavedInvoice(${inv.id})" title="طباعة / عرض الفاتورة"><i class="fas fa-print"></i></button>
                     ${!isPaid ? `<button class="btn-sm btn-edit" style="background:#059669;color:#fff" onclick="openInvoicePaymentModal(${inv.id})" title="سداد كلي أو جزئي"><i class="fas fa-hand-holding-usd"></i></button>` : ''}
                     <button class="btn-sm btn-delete" onclick="deleteInvoiceAndRefresh(${inv.id}, ${inv.stock_deducted ? 'true' : 'false'})" title="حذف"><i class="fas fa-trash"></i></button>
@@ -1863,42 +1864,64 @@ function openSavedInvoice(invoiceId, autoPrint = false) {
 }
 
 let _directSaleProducts = [];
+let _editingDirectSale = null;
 
-async function openDirectSaleModal() {
+async function openDirectSaleModal(editInvoiceId = null) {
+    _editingDirectSale = null;
     try {
         _directSaleProducts = await api('products', 'GET', null, '?select=id,name,price,stock,is_active&is_active=eq.true&order=name') || [];
     } catch (e) {
         toast('تعذر تحميل المنتجات: ' + (e.message || ''), 'error');
         return;
     }
+    let inv = null;
+    let parsedNotes = {};
+    if (editInvoiceId) {
+        try {
+            const rows = await api('invoices', 'GET', null, `?id=eq.${editInvoiceId}&select=*`);
+            inv = Array.isArray(rows) ? rows[0] : null;
+            if (!inv) { toast('لم يتم العثور على الفاتورة', 'error'); return; }
+            try { parsedNotes = typeof inv.notes === 'string' ? JSON.parse(inv.notes) : (inv.notes || {}); } catch {}
+            _editingDirectSale = inv;
+        } catch (e) {
+            toast('تعذر تحميل بيانات الفاتورة: ' + (e.message || ''), 'error');
+            return;
+        }
+    }
+    const initName = inv ? String(inv.customer_name || '').replace(/\s*\(صيدلية\)\s*$/, '').trim() : '';
+    const initType = parsedNotes.customerType || (String(inv?.customer_name || '').includes('صيدلي') ? 'صيدلية' : 'شخص');
+    const initDisc = parsedNotes.overallDiscountRaw && parsedNotes.overallDiscountRaw !== '0'
+        ? parsedNotes.overallDiscountRaw
+        : (inv?.discount_pct ? `${inv.discount_pct}%` : '');
+    const initPayType = inv ? (inv.payment_type === 'credit' || (inv.status !== 'paid' && Number(inv.balance_due || 0) > 0) ? 'credit' : 'cash') : 'cash';
     const html = `
         <div class="form-row" style="display:grid;grid-template-columns:1fr 140px;gap:10px;">
             <div class="form-group">
                 <label>اسم الصيدلية أو العميل *</label>
-                <input type="text" id="dsCustomerName" placeholder="مثال: صيدلية النور / أحمد محمد">
+                <input type="text" id="dsCustomerName" value="${escapeHtml(initName)}" placeholder="مثال: صيدلية النور / أحمد محمد">
             </div>
             <div class="form-group">
                 <label>النوع</label>
                 <select id="dsCustomerType">
-                    <option value="صيدلية">صيدلية</option>
-                    <option value="شخص">شخص / عميل مباشر</option>
+                    <option value="صيدلية" ${initType === 'صيدلية' ? 'selected' : ''}>صيدلية</option>
+                    <option value="شخص" ${initType !== 'صيدلية' ? 'selected' : ''}>شخص / عميل مباشر</option>
                 </select>
             </div>
         </div>
         <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div class="form-group">
                 <label>رقم التليفون <small style="color:var(--muted)">(اختياري)</small></label>
-                <input type="tel" id="dsPhone" dir="ltr" placeholder="اختياري">
+                <input type="tel" id="dsPhone" dir="ltr" value="${escapeHtml(inv?.customer_phone || '')}" placeholder="اختياري">
             </div>
             <div class="form-group">
                 <label>العنوان <small style="color:var(--muted)">(اختياري)</small></label>
-                <input type="text" id="dsAddress" placeholder="اختياري">
+                <input type="text" id="dsAddress" value="${escapeHtml(inv?.customer_address || '')}" placeholder="اختياري">
             </div>
         </div>
 
         <div class="form-group">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <label style="margin:0;">المنتجات والكميات (يُخصم من المخزون فوراً)</label>
+                <label style="margin:0;">المنتجات والكميات (${inv ? 'تُعدّل فروق المخزون تلقائياً' : 'يُخصم من المخزون فوراً'})</label>
                 <button type="button" class="btn-sm btn-edit" onclick="addDirectSaleRow()"><i class="fas fa-plus"></i> صنف آخر</button>
             </div>
             <div id="dsItemsWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1907,13 +1930,13 @@ async function openDirectSaleModal() {
         <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;">
             <div class="form-group">
                 <label>الخصم <small style="color:var(--muted)">(مبلغ أو %)</small></label>
-                <input type="text" id="dsDiscount" placeholder="مثال: 25% أو 150" oninput="recalcDirectSaleTotal()">
+                <input type="text" id="dsDiscount" value="${escapeHtml(initDisc)}" placeholder="مثال: 25% أو 150" oninput="recalcDirectSaleTotal()">
             </div>
             <div class="form-group">
                 <label>طريقة الدفع</label>
                 <select id="dsPaymentType" onchange="toggleDirectSaleCreditFields()">
-                    <option value="cash">كاش (مدفوع بالكامل)</option>
-                    <option value="credit">آجل (على الحساب / جزئي)</option>
+                    <option value="cash" ${initPayType === 'cash' ? 'selected' : ''}>كاش (مدفوع بالكامل)</option>
+                    <option value="credit" ${initPayType === 'credit' ? 'selected' : ''}>آجل (على الحساب / جزئي)</option>
                 </select>
             </div>
             <div class="form-group">
@@ -1922,50 +1945,57 @@ async function openDirectSaleModal() {
             </div>
         </div>
 
-        <div id="dsCreditFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div id="dsCreditFields" style="display:${initPayType === 'credit' ? 'grid' : 'none'};grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <div class="form-group">
-                <label>المبلغ المدفوع الآن (ج.م)</label>
-                <input type="number" id="dsAmountPaid" min="0" value="0" oninput="recalcDirectSaleTotal()">
+                <label>المبلغ المدفوع (ج.م)</label>
+                <input type="number" id="dsAmountPaid" min="0" value="${Number(inv?.amount_paid || 0)}" oninput="recalcDirectSaleTotal()">
             </div>
             <div class="form-group">
                 <label>تاريخ الاستحقاق <small style="color:var(--muted)">(اختياري)</small></label>
-                <input type="date" id="dsDueDate">
+                <input type="date" id="dsDueDate" value="${escapeHtml(inv?.due_date || '')}">
             </div>
         </div>
-        <div id="dsBalanceHint" style="display:none;font-size:13px;font-weight:700;color:#b45309;margin-bottom:10px;"></div>
+        <div id="dsBalanceHint" style="display:${initPayType === 'credit' ? 'block' : 'none'};font-size:13px;font-weight:700;color:#b45309;margin-bottom:10px;"></div>
 
         <div class="form-group">
             <label>ملاحظات <small style="color:var(--muted)">(اختياري)</small></label>
-            <input type="text" id="dsNotes" placeholder="مثال: تسليم مندوب / خصم جملة">
+            <input type="text" id="dsNotes" value="${escapeHtml(parsedNotes.note || '')}" placeholder="مثال: تسليم مندوب / خصم جملة">
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <button class="btn-primary" type="button" id="dsSubmitBtn" onclick="submitDirectSale(false)" style="width:100%;justify-content:center;padding:12px;">
-                <i class="fas fa-check"></i> تسجيل والخصم من المخزون
+                <i class="fas fa-check"></i> ${inv ? 'حفظ التعديلات' : 'تسجيل والخصم من المخزون'}
             </button>
             <button class="btn-primary" type="button" id="dsSubmitPrintBtn" onclick="submitDirectSale(true)" style="width:100%;justify-content:center;padding:12px;background:#0f766e;">
-                <i class="fas fa-print"></i> تسجيل وطباعة الفاتورة
+                <i class="fas fa-print"></i> ${inv ? 'حفظ وطباعة الفاتورة' : 'تسجيل وطباعة الفاتورة'}
             </button>
         </div>
     `;
-    openModal('بيع مباشر / صيدلية (كاش أو آجل)', html);
-    addDirectSaleRow();
+    openModal(inv ? `تعديل فاتورة ${inv.invoice_number || ''}` : 'بيع مباشر / صيدلية (كاش أو آجل)', html);
+    if (inv && Array.isArray(inv.line_items) && inv.line_items.length) {
+        inv.line_items.forEach(it => addDirectSaleRow(it));
+    } else {
+        addDirectSaleRow();
+    }
 }
 
-function addDirectSaleRow() {
+function addDirectSaleRow(preset = null) {
     const wrap = document.getElementById('dsItemsWrap');
     if (!wrap) return;
+    const presetPid = preset ? Number(preset.product_id || 0) : 0;
     const opts = (_directSaleProducts || []).map(p =>
-        `<option value="${p.id}" data-price="${Number(p.price || 0)}" data-stock="${Number(p.stock ?? 0)}">${escapeHtml(p.name)} (المخزون: ${p.stock ?? 0} — ${p.price} ج)</option>`
+        `<option value="${p.id}" data-price="${Number(p.price || 0)}" data-stock="${Number(p.stock ?? 0)}" ${Number(p.id) === presetPid ? 'selected' : ''}>${escapeHtml(p.name)} (المخزون: ${p.stock ?? 0} — ${p.price} ج)</option>`
     ).join('');
     const row = document.createElement('div');
     row.className = 'ds-item-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 75px 95px 32px;gap:6px;align-items:center;';
     const firstProd = (_directSaleProducts || [])[0];
+    const initQty = preset ? Math.max(1, parseInt(preset.qty || '1', 10)) : 1;
+    const initPrice = preset && preset.price != null ? Number(preset.price) : Number(firstProd?.price || 0);
     row.innerHTML = `
         <select class="ds-prod" onchange="onDirectSaleProdChange(this)" style="padding:8px;border:1px solid var(--border);border-radius:8px;">${opts}</select>
-        <input type="number" class="ds-qty" min="1" value="1" oninput="recalcDirectSaleTotal()" title="الكمية" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
-        <input type="number" class="ds-price" min="0" value="${Number(firstProd?.price || 0)}" oninput="recalcDirectSaleTotal()" title="سعر الوحدة" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <input type="number" class="ds-qty" min="1" value="${initQty}" oninput="recalcDirectSaleTotal()" title="الكمية" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <input type="number" class="ds-price" min="0" value="${initPrice}" oninput="recalcDirectSaleTotal()" title="سعر الوحدة" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
         <button type="button" class="btn-sm btn-delete" onclick="this.parentElement.remove(); recalcDirectSaleTotal();" title="حذف"><i class="fas fa-times"></i></button>
     `;
     wrap.appendChild(row);
@@ -2096,31 +2126,84 @@ async function submitDirectSale(printAfter = false) {
             updated_at: new Date().toISOString(),
         };
 
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(invPayload),
-        });
-        const invData = await res.json();
-        if (!res.ok || !Array.isArray(invData) || !invData[0]?.id) {
-            throw new Error(invData?.message || invData?.details || 'تعذر حفظ الفاتورة');
-        }
-        const savedInv = invData[0];
+        let savedInv = null;
+        if (_editingDirectSale?.id) {
+            const patchRes = await fetch(`${SUPABASE_URL}/rest/v1/invoices?id=eq.${_editingDirectSale.id}`, {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify(invPayload),
+            });
+            const patchData = await patchRes.json();
+            if (!patchRes.ok || !Array.isArray(patchData) || !patchData[0]?.id) {
+                throw new Error(patchData?.message || patchData?.details || 'تعذر تعديل الفاتورة');
+            }
+            savedInv = patchData[0];
 
-        const stockRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/apply_invoice_stock`, {
-            method: 'POST',
-            headers: await authHeaders(),
-            body: JSON.stringify({
-                p_items: lineItems.map(it => ({ product_id: it.product_id, qty: it.qty })),
-                p_invoice_id: savedInv.id,
-            }),
-        });
-        const stockJson = await stockRes.json().catch(() => ({}));
-        if (!stockRes.ok) {
-            toast(`تم حفظ الفاتورة (${savedInv.invoice_number}) لكن تعذر خصم المخزون: ${stockJson?.message || ''}`, 'warning');
+            if (_editingDirectSale.stock_deducted) {
+                const oldMap = {};
+                (Array.isArray(_editingDirectSale.line_items) ? _editingDirectSale.line_items : []).forEach(it => {
+                    const pid = Number(it.product_id || 0);
+                    if (pid) oldMap[pid] = (oldMap[pid] || 0) + parseInt(it.qty || 0, 10);
+                });
+                const newMap = {};
+                lineItems.forEach(it => {
+                    newMap[it.product_id] = (newMap[it.product_id] || 0) + it.qty;
+                });
+                const allPids = new Set([...Object.keys(oldMap), ...Object.keys(newMap)]);
+                for (const pidStr of allPids) {
+                    const pid = Number(pidStr);
+                    const delta = (newMap[pid] || 0) - (oldMap[pid] || 0);
+                    if (delta !== 0) {
+                        const prod = (_directSaleProducts || []).find(p => Number(p.id) === pid);
+                        if (prod) {
+                            const nextStock = Math.max(0, Number(prod.stock || 0) - delta);
+                            await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${pid}`, {
+                                method: 'PATCH',
+                                headers: await authHeaders(),
+                                body: JSON.stringify({ stock: nextStock }),
+                            });
+                        }
+                    }
+                }
+            } else {
+                await fetch(`${SUPABASE_URL}/rest/v1/rpc/apply_invoice_stock`, {
+                    method: 'POST',
+                    headers: await authHeaders(),
+                    body: JSON.stringify({
+                        p_items: lineItems.map(it => ({ product_id: it.product_id, qty: it.qty })),
+                        p_invoice_id: savedInv.id,
+                    }),
+                });
+            }
+            toast(`تم تعديل الفاتورة ${savedInv.invoice_number || ''} وتحديث المخزون بنجاح!`, 'success');
         } else {
-            toast(`تم تسجيل الفاتورة ${savedInv.invoice_number || ''} والخصم من المخزون بنجاح!`, 'success');
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/invoices`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(invPayload),
+            });
+            const invData = await res.json();
+            if (!res.ok || !Array.isArray(invData) || !invData[0]?.id) {
+                throw new Error(invData?.message || invData?.details || 'تعذر حفظ الفاتورة');
+            }
+            savedInv = invData[0];
+
+            const stockRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/apply_invoice_stock`, {
+                method: 'POST',
+                headers: await authHeaders(),
+                body: JSON.stringify({
+                    p_items: lineItems.map(it => ({ product_id: it.product_id, qty: it.qty })),
+                    p_invoice_id: savedInv.id,
+                }),
+            });
+            const stockJson = await stockRes.json().catch(() => ({}));
+            if (!stockRes.ok) {
+                toast(`تم حفظ الفاتورة (${savedInv.invoice_number}) لكن تعذر خصم المخزون: ${stockJson?.message || ''}`, 'warning');
+            } else {
+                toast(`تم تسجيل الفاتورة ${savedInv.invoice_number || ''} والخصم من المخزون بنجاح!`, 'success');
+            }
         }
+        _editingDirectSale = null;
 
         closeModal();
         loadDashboard();
@@ -2250,6 +2333,7 @@ async function loadInvoicesPage() {
         <td>${new Date(inv.invoice_date || inv.created_at).toLocaleDateString('ar')}</td>
         <td style="white-space:nowrap;">
             ${isCredit && rem > 0 ? `<button class="btn-sm btn-edit" style="background:#059669;color:#fff" onclick="markInvoicePaid(${inv.id}, ${Number(inv.total || 0)})" title="تحصيل الآجل"><i class="fas fa-coins"></i> تحصيل</button> ` : ''}
+            ${inv.source_type === 'manual' ? `<button class="btn-sm btn-edit" onclick="openDirectSaleModal(${inv.id})" title="تعديل الفاتورة"><i class="fas fa-edit"></i></button> ` : ''}
             <button class="btn-sm btn-edit" onclick="openSavedInvoice(${inv.id})" title="عرض / طباعة الفاتورة"><i class="fas fa-print"></i></button>
             <button class="btn-sm btn-delete" onclick="deleteInvoiceRecord(${inv.id}, ${inv.stock_deducted ? 'true' : 'false'})"><i class="fas fa-trash"></i></button>
         </td>
