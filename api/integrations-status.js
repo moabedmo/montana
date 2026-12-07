@@ -1900,6 +1900,94 @@ module.exports = async (req, res) => {
   // ?telegram=diag — why order alerts are not arriving. Returns no secrets:
   // just whether the webhook is registered here, what Telegram last complained
   // about, and whether the configured chat is reachable at all.
+  if (req.query?.telegram === 'reply-unanswered') {
+    const tok = process.env.MESSENGER_PAGE_TOKEN;
+    if (!tok) return res.json({ ok: false, error: 'no_messenger_token' });
+    try {
+      const { handleInboundMessage } = require('../lib/chatEngine');
+      const { sendPageMessage } = require('../lib/metaSend');
+      const hours = Math.min(24, Math.max(1, Number(req.query?.hours || 6)));
+      const cutoffMs = Date.now() - hours * 60 * 60 * 1000;
+
+      const [meRes, convRes] = await Promise.all([
+        fetch(`https://graph.facebook.com/v20.0/me?fields=id,name&access_token=${encodeURIComponent(tok)}`),
+        fetch(`https://graph.facebook.com/v20.0/me/conversations?limit=25&fields=id,updated_time,participants,messages.limit(6){id,message,from,created_time}&access_token=${encodeURIComponent(tok)}`),
+      ]);
+      const me = await meRes.json();
+      const convJson = await convRes.json();
+      if (!convRes.ok || convJson.error) {
+        return res.json({ ok: false, error: convJson.error?.message || `fb_${convRes.status}` });
+      }
+      const pageId = String(me?.id || '');
+      const threads = Array.isArray(convJson.data) ? convJson.data : [];
+      const targets = [];
+
+      for (const th of threads) {
+        const upd = th.updated_time ? new Date(th.updated_time).getTime() : 0;
+        if (upd < cutoffMs) continue;
+        const msgs = Array.isArray(th.messages?.data) ? th.messages.data : [];
+        if (!msgs.length) continue;
+
+        const newest = msgs[0];
+        const newestFromId = String(newest?.from?.id || '');
+        const newestText = String(newest?.message || '').trim();
+        const isPageNone = newestFromId === pageId && /^NONE$/i.test(newestText);
+        const isCustomerLast = newestFromId && newestFromId !== pageId && newestText.length > 0;
+        if (!isCustomerLast && !isPageNone) continue;
+
+        const custMsgObj = isCustomerLast
+          ? newest
+          : msgs.find((m) => String(m?.from?.id || '') !== pageId && String(m?.message || '').trim().length > 0);
+        if (!custMsgObj) continue;
+
+        const psid = String(custMsgObj?.from?.id || '');
+        const custName = custMsgObj?.from?.name || 'عميلة';
+        const custText = String(custMsgObj?.message || '').trim();
+        if (!psid || !custText) continue;
+
+        targets.push({ psid, custName, custText });
+      }
+
+      const details = [];
+      let repliedCount = 0;
+      for (const t of targets.slice(0, 10)) {
+        try {
+          const out = await handleInboundMessage({
+            trustedCaller: true,
+            sid: `messenger:${t.psid}`,
+            message: t.custText,
+            channel: 'messenger',
+          });
+          const r1 = String(out?.reply1 || out?.reply || '').trim();
+          const r2 = String(out?.reply2 || '').trim();
+          let sentOk = false;
+          let sendErr = null;
+          if (r1 && r1 !== 'NONE') {
+            await sendPageMessage(tok, t.psid, r1.replace(/\*\*(.*?)\*\*/g, '$1'));
+            sentOk = true;
+          }
+          if (r2 && r2 !== 'NONE') {
+            await sendPageMessage(tok, t.psid, r2.replace(/\*\*(.*?)\*\*/g, '$1'));
+          }
+          if (sentOk) repliedCount++;
+          details.push({ name: t.custName, psid: t.psid, msg: t.custText.slice(0, 40), sentOk, error: sendErr });
+        } catch (err) {
+          details.push({ name: t.custName, psid: t.psid, msg: t.custText.slice(0, 40), sentOk: false, error: err.message });
+        }
+      }
+
+      return res.json({
+        ok: true,
+        scanned: threads.length,
+        unansweredFound: targets.length,
+        repliedCount,
+        details,
+      });
+    } catch (e) {
+      return res.json({ ok: false, error: e.message });
+    }
+  }
+
   if (req.query?.telegram === 'ig-check') {
     const tok = process.env.MESSENGER_PAGE_TOKEN || process.env.INSTAGRAM_PAGE_TOKEN;
     if (!tok) return res.json({ ok: false, error: 'no_page_token' });
