@@ -1919,6 +1919,11 @@ module.exports = async (req, res) => {
         return res.json({ ok: false, error: convJson.error?.message || `fb_${convRes.status}` });
       }
       const pageId = String(me?.id || '');
+      const isPageSender = (from) => {
+        const fid = String(from?.id || '');
+        const fname = String(from?.name || '').trim();
+        return !fid || fid === pageId || fid === '718013791396411' || /^Monta[ñn]a/i.test(fname);
+      };
       const threads = Array.isArray(convJson.data) ? convJson.data : [];
       const targets = [];
 
@@ -1929,15 +1934,15 @@ module.exports = async (req, res) => {
         if (!msgs.length) continue;
 
         const newest = msgs[0];
-        const newestFromId = String(newest?.from?.id || '');
         const newestText = String(newest?.message || '').trim();
-        const isPageNone = newestFromId === pageId && /^NONE$/i.test(newestText);
-        const isCustomerLast = newestFromId && newestFromId !== pageId && newestText.length > 0;
+        const newestIsPage = isPageSender(newest?.from);
+        const isPageNone = newestIsPage && /^NONE$/i.test(newestText);
+        const isCustomerLast = !newestIsPage && newestText.length > 0;
         if (!isCustomerLast && !isPageNone) continue;
 
         const custMsgObj = isCustomerLast
           ? newest
-          : msgs.find((m) => String(m?.from?.id || '') !== pageId && String(m?.message || '').trim().length > 0);
+          : msgs.find((m) => !isPageSender(m?.from) && String(m?.message || '').trim().length > 0);
         if (!custMsgObj) continue;
 
         const psid = String(custMsgObj?.from?.id || '');
