@@ -167,10 +167,6 @@ module.exports = async (req, res) => {
       if (!result.ok) return res.json({ ok: false, error: result.error });
       if (result.already) return res.json({ ok: true, already: true, order_number: body.confirm_order_number });
       const notify = await notifyCustomerOrderConfirmed(result);
-      autoSendOrderToBosta({
-        orderNumber: body.confirm_order_number,
-        webhookBaseUrl: resolveWebhookBaseUrl(req),
-      }).catch(() => {});
       return res.json({ ok: true, order_number: body.confirm_order_number, notify });
     }
 

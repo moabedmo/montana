@@ -100,11 +100,6 @@ module.exports = async (req, res) => {
 
     const notify = await notifyCustomerOrderConfirmed(result);
 
-    autoSendOrderToBosta({
-      orderNumber,
-      webhookBaseUrl: resolveWebhookBaseUrl(req),
-    }).catch(() => {});
-
     await answerCallbackQuery(token, cb.id, notify.notified ? 'تم التأكيد ✅' : 'تم التأكيد (بدون إشعار للعميل)');
 
     if (cb.message?.message_id) {

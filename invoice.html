@@ -1359,37 +1359,6 @@ async function saveInvoice(silent = false) {
                 } catch (e) {
                     console.warn('Order sync warning:', e);
                 }
-
-                try {
-                    const bRes = await fetch('/api/bosta-create', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            order_id: targetOrderId || undefined,
-                            order_number: targetOrderNum || undefined,
-                            force_update: true,
-                            customer_name: payload.customer_name,
-                            customer_phone: payload.customer_phone,
-                            customer_address: payload.customer_address,
-                            subtotal: subtotalNum,
-                            shipping_cost: shippingFee,
-                            total: grandTotalNum,
-                            rows: rows
-                        })
-                    });
-                    const bData = await bRes.json().catch(() => ({}));
-                    if (bData?.ok && bData?.tracking_number) {
-                        const badge = document.getElementById('saveStatusBadge');
-                        if (badge) {
-                            badge.style.display = 'inline-block';
-                            badge.style.background = '#059669';
-                            badge.style.color = '#fff';
-                            badge.textContent = `تم تحديث بوسطة: ${bData.tracking_number}`;
-                        }
-                    }
-                } catch (bErr) {
-                    console.warn('Bosta auto-sync warning:', bErr);
-                }
             }
 
             if (linkedDoctorId && ['credit', 'partial'].includes(visitInvoicePaymentType)) {

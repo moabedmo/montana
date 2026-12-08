@@ -50,10 +50,6 @@ module.exports = async (req, res) => {
         },
         body: JSON.stringify({ payment_status: 'confirmed', status: 'confirmed', updated_at: new Date().toISOString() })
       });
-      autoSendOrderToBosta({
-        orderNumber: merchantOrderId,
-        webhookBaseUrl: resolveWebhookBaseUrl(),
-      }).catch(() => {});
     }
 
     res.json({ ok: true });
