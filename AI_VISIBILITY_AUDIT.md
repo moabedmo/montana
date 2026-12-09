@@ -12,7 +12,7 @@ Audited all 6 active records in Supabase `products`:
 2. `acne-facial-cleanser` (329 EGP, 200ml, stock 632)
 3. `whitening-cleanser` (299 EGP, 200ml, stock 758)
 4. `post-laser-cream` (369 EGP, 50ml, stock 725)
-5. `hand-body-lotion` (229 EGP, **DB says `50مل` vs storefront `200ml`**, stock 626 — logged in [PRODUCT_CONTENT_GAPS.md](file:///d:/montana2/PRODUCT_CONTENT_GAPS.md))
+5. `hand-body-lotion` (229 EGP, `50مل` verified on packaging `images/p4.png` & Supabase; storefront/llms standardized from `200ml` to `50ml`, stock 626)
 6. `anti-scar-silicone-gel` (950 EGP, 50ml, **stock 0** — intentionally excluded from proactive promotion & `sitemap.xml`)
 
 ## 2. Crawler & Discovery Files Consistency

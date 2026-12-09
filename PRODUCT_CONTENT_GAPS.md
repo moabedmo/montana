@@ -2,9 +2,8 @@
 
 **Rule:** No facts, concentrations, sizes, certifications, or reviews were invented. The gaps below require owner confirmation before publishing on the storefront:
 
-1. **`hand-body-lotion` Size Discrepancy (`50مل` vs `200ml`):**
-   - **Observed:** Supabase `products.size` currently stores `"50مل"` for `hand-body-lotion`, while storefront bundles (`js/bundles.js`) and `llms.txt` reference `200ml` / `200 مل`.
-   - **Action Needed:** Owner to confirm the actual retail bottle volume and update Supabase `products.size` if it is `200مل`.
+1. **`hand-body-lotion` Size Discrepancy (`50مل` vs `200ml`) — RESOLVED:**
+   - **Verified:** Both Supabase `products.size` (`"50مل"`) and the actual bottle packaging (`images/p4.png` and `images/p4-premium.webp` showing `50 ml / 1.69 fl. oz.`) confirm `50 ml`. Storefront copy (`index.html`, `category.html`, `en/index.html`, `en/category.html`, `js/bundles.js`, `llms.txt`, `llms-full.txt`, and JSON-LD) was standardized to `50 ml` / `50 مل`.
 2. **Product SKUs / GTIN / EAN Barcodes:**
    - **Observed:** `sku` is not populated in the public `products` response (schema falls back to `slug`).
    - **Action Needed:** Provide internal SKUs or GS1/EAN barcodes if available for Google Merchant / `Product` schema enrichment.
