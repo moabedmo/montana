@@ -40,6 +40,22 @@
       ar: { title: 'Montana | تفاصيل المنتج', description: 'تفاصيل منتج Montana — المكونات، الاستخدام، والأسعار.', path: '/product.html' },
       en: { title: 'Montana | Product Details', description: 'Montana product details — ingredients, usage, and pricing.', path: '/en/product.html' },
     },
+    bundle: {
+      ar: { title: 'Montana | عرض الروتين المتكامل', description: 'عروض روتينات العناية بالبشرة من Montana مصر — شحن مجاني والدفع عند الاستلام.', path: '/bundle.html' },
+      en: { title: 'Montana | Skincare Routine Bundle', description: 'Montana Egypt curated skincare routine bundles with free shipping and Cash on Delivery.', path: '/en/bundle.html' },
+    },
+    returns: {
+      ar: { title: 'Montana | سياسة الإرجاع والاستبدال', description: 'سياسة الإرجاع والاستبدال والمعاينة عند الاستلام — Montana Naturals مصر.', path: '/returns.html' },
+      en: { title: 'Montana | Return & Exchange Policy', description: 'Return, exchange, and inspection-on-delivery policy — Montana Naturals Egypt.', path: '/en/returns.html' },
+    },
+    ingredients: {
+      ar: { title: 'Montana | دليل المكونات الفعالة', description: 'المكونات الفعالة في منتجات Montana Naturals ووظيفة كل مكون.', path: '/ingredients.html' },
+      en: { title: 'Montana | Active Ingredients Guide', description: 'Key cosmetic ingredients in Montana Naturals products and how they work.', path: '/en/ingredients.html' },
+    },
+    guide: {
+      ar: { title: 'Montana | دليل العناية بالبشرة في مصر', description: 'مقالات وإرشادات عملية لاختيار روتين العناية بالبشرة، ما بعد الليزر، والتفتيح الآمن.', path: '/guide.html' },
+      en: { title: 'Montana | Skincare Care Guide Egypt', description: 'Practical skincare guides on brightening, post-laser care, acne cleansing, and daily routines.', path: '/en/guide.html' },
+    },
   };
 
   function isEn() {
@@ -90,13 +106,32 @@
   function detectPage() {
     var file = location.pathname.split('/').filter(Boolean).pop() || 'index.html';
     if (/\/product\//.test(location.pathname)) return 'product';
+    if (/\/bundle\//.test(location.pathname)) return 'bundle';
     if (file === 'index.html' || file === '') return 'home';
     if (file === 'category.html') return 'shop';
     if (file === 'product.html') return 'product';
+    if (file === 'bundle.html') return 'bundle';
     if (file === 'about.html') return 'about';
     if (file === 'contact.html') return 'contact';
     if (file === 'faq.html') return 'faq';
+    if (file === 'returns.html') return 'returns';
+    if (file === 'ingredients.html') return 'ingredients';
+    if (file === 'guide.html') return 'guide';
     return 'home';
+  }
+
+  function cleanSearchParams() {
+    if (!location.search) return '';
+    try {
+      var sp = new URLSearchParams(location.search);
+      ['fbclid', 'gclid', 'ttclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', '_t'].forEach(function (k) {
+        sp.delete(k);
+      });
+      var s = sp.toString();
+      return s ? '?' + s : '';
+    } catch (e) {
+      return '';
+    }
   }
 
   function currentPath() {
@@ -127,7 +162,7 @@
     var base = (PAGES[pageKey] && PAGES[pageKey][loc]) || PAGES.home[loc];
     var title = opts.title || base.title;
     var description = opts.description || base.description;
-    var canonical = opts.canonical || (SITE + (opts.path || base.path || currentPath()) + (location.search || ''));
+    var canonical = opts.canonical || (SITE + (opts.path || base.path || currentPath()) + (opts.path ? '' : cleanSearchParams()));
     var image = opts.image || DEFAULT_IMAGE;
     var ogLocale = loc === 'en' ? 'en_EG' : 'ar_EG';
 
@@ -176,23 +211,36 @@
       type: 'product',
       schema: {
         '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: name,
-        description: product.description || desc,
-        image: img,
-        brand: { '@type': 'Brand', name: 'Montana' },
-        offers: {
-          '@type': 'Offer',
-          priceCurrency: 'EGP',
-          price: String(Math.round(Number(product.price) || 0)),
-          availability: (product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'),
-          url: SITE + path,
-        },
-        aggregateRating: product.review_count > 0 ? {
-          '@type': 'AggregateRating',
-          ratingValue: String(product.rating || 5),
-          reviewCount: String(product.review_count || 0),
-        } : undefined,
+        '@graph': [
+          {
+            '@type': 'Product',
+            name: name,
+            sku: product.sku || product.slug || undefined,
+            description: product.description || desc,
+            image: img,
+            brand: { '@type': 'Brand', name: 'Montaña Naturals' },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'EGP',
+              price: String(Math.round(Number(product.price) || 0)),
+              availability: (product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'),
+              url: SITE + path,
+            },
+            aggregateRating: product.review_count > 0 ? {
+              '@type': 'AggregateRating',
+              ratingValue: String(product.rating || 5),
+              reviewCount: String(product.review_count || 0),
+            } : undefined,
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: loc === 'en' ? 'Home' : 'الرئيسية', item: SITE + (loc === 'en' ? '/en/' : '/') },
+              { '@type': 'ListItem', position: 2, name: loc === 'en' ? 'Shop' : 'المتجر', item: SITE + (loc === 'en' ? '/en/category.html' : '/category.html') },
+              { '@type': 'ListItem', position: 3, name: name, item: SITE + path },
+            ],
+          },
+        ],
       },
     });
   }
@@ -203,10 +251,14 @@
       '@graph': [
         {
           '@type': 'Organization',
-          name: 'Montana',
+          name: 'Montaña Naturals',
           url: SITE,
           logo: DEFAULT_IMAGE,
-          sameAs: [],
+          telephone: '+201210021115',
+          sameAs: [
+            'https://www.facebook.com/montana.com.eg/',
+            'https://www.instagram.com/montana.com.eg'
+          ],
         },
         {
           '@type': 'WebSite',

@@ -19,22 +19,33 @@ Disallow: /en/account.html
 Disallow: /en/login.html
 Disallow: /en/order-confirmation.html
 
-# AI Search & LLM Crawlers (ChatGPT Search, Perplexity, Claude, Google AI)
+# AI Search & LLM Crawlers (Search crawlers vs Training crawlers)
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin.html
 Disallow: /checkout.html
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
+
+# OpenAI model training crawler (managed separately from OAI-SearchBot)
+User-agent: GPTBot
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /api/
 
 Sitemap: https://www.montana.com.eg/sitemap.xml
