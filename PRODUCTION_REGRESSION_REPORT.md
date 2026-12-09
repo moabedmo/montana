@@ -1,7 +1,7 @@
 # Production Regression Report — Montaña Cosmetics
 
 **Website:** `https://www.montana.com.eg/`  
-**Deployment Commits:** `c65cccb`, `127a4c3`  
+**Deployment Commits:** `c65cccb`, `127a4c3`, `31a65b3` (GA4 + `3–4 days` shipping), `572c9b9` (`bundle-landing.js?v=5`), `147f381` (CSP `analytics.google.com`)  
 **Backup Branch:** `backup/pre-seo-qa-fixes` (`abdaa31`)  
 **Feature Branch:** `fix/seo-qa-post-deploy`  
 **Audit Date:** 2026-12-09
@@ -51,4 +51,8 @@
   - Meta tracking verified: `GET /api/meta-public-config` (`200`, `pixelId: "2248337339345160"`) and `POST /api/meta-capi` (`200`, `events_received: 1`).
   - Console errors: `0`. HTTP `>= 400` responses: `0`.
   - Order submission form was **not** submitted (avoiding fake production orders).
-- **GA4:** `js/analytics-config.js` safely disabled (`''`); zero GA4 requests sent.
+- **GA4 (`G-789RKX3R49`):** Verified live in headless Chrome (Puppeteer) on `https://www.montana.com.eg/`:
+  - `window.MONTANA_GA_ID === "G-789RKX3R49"` and `window.dataLayer` contains `config` (`send_page_view: true`).
+  - `GET https://www.googletagmanager.com/gtag/js?id=G-789RKX3R49` → HTTP `200`.
+  - `https://analytics.google.com/g/collect?v=2&tid=G-789RKX3R49&...&en=page_view...` → HTTP `204`.
+- **Shipping Delivery Time (`3–4 أيام` / `3–4 days`):** Verified live on `/product/whitening-cream`, `/faq.html`, `/bundle/post-laser-glow` (`.bl-trust` via `bundle-landing.js?v=5`), `/checkout.html`, and `/llms.txt`.
