@@ -123,7 +123,7 @@ function buildIndex() {
   html = html.replace(/href="\/product\//g, 'href="/en/product/');
   html = injectEnScripts(html);
   if (!html.includes('seo.js')) {
-    html = html.replace('</head>', '    <script src="../js/seo.js" defer></script>\n</head>');
+    html = html.replace('</head>', '    <script src="../js/seo.js?v=2" defer></script>\n</head>');
   }
   // These anchors are matched with a regex, not a literal string, because the
   // cache-buster on each tag changes. Bumping ?v= on hero-showcase.js used to
@@ -218,7 +218,7 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
   }
   html = injectEnScripts(html);
   if (!html.includes('seo.js')) {
-    html = html.replace('</head>', '    <script src="../js/seo.js" defer></script>\n</head>');
+    html = html.replace('</head>', '    <script src="../js/seo.js?v=2" defer></script>\n</head>');
   }
   if (!html.includes('lang-switch.js')) {
     html = html.replace(

@@ -36,19 +36,37 @@ const TARGETS = [
 
 const BANNED_CLAIMS = ['Clinically Proven Results', 'نتائج سريرية مثبتة', 'صيدلية مونتانيا للعناية المركزة', '+50,000', '+500'];
 
+const IS_LIVE = process.argv.includes('--live');
+
 let failures = 0;
 function fail(msg) {
   console.error('FAIL:', msg);
   failures++;
 }
 
-for (const t of TARGETS) {
+async function readTarget(t) {
+  if (IS_LIVE) {
+    const urlPath = t.file === 'index.html' ? '/'
+      : t.file === 'en/index.html' ? '/en/'
+      : t.file.endsWith('/index.html') ? '/' + t.file.slice(0, -'/index.html'.length)
+      : '/' + t.file;
+    const res = await fetch(SITE + urlPath);
+    if (res.status !== 200) throw new Error(`HTTP ${res.status} for ${SITE + urlPath}`);
+    return res.text();
+  }
   const full = path.join(ROOT, t.file);
-  if (!fs.existsSync(full)) {
-    fail(`${t.file}: missing file`);
+  if (!fs.existsSync(full)) throw new Error('missing file');
+  return fs.readFileSync(full, 'utf8');
+}
+
+for (const t of TARGETS) {
+  let html;
+  try {
+    html = await readTarget(t);
+  } catch (e) {
+    fail(`${t.file}: ${e.message}`);
     continue;
   }
-  const html = fs.readFileSync(full, 'utf8');
 
   // Canonical check
   const canonMatches = [...html.matchAll(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/gi)];
