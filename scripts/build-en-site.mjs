@@ -170,6 +170,52 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
   html = applyEnText(html);
   html = fixEnInternalLinks(html);
   html = html.replace(/href="\/product\//g, 'href="/en/product/');
+  html = html.replace(
+    new RegExp(`<link rel="canonical" href="https://www\\.montana\\.com\\.eg/${name.replace('.', '\\.')}">`, 'g'),
+    `<link rel="canonical" href="https://www.montana.com.eg/en/${name}">`
+  );
+  html = html.replace(
+    new RegExp(`<meta property="og:url" content="https://www\\.montana\\.com\\.eg/${name.replace('.', '\\.')}">`, 'g'),
+    `<meta property="og:url" content="https://www.montana.com.eg/en/${name}">`
+  );
+  html = html.replace(
+    '<meta property="og:locale" content="ar_EG">',
+    '<meta property="og:locale" content="en_US">'
+  );
+  html = html.replace(
+    new RegExp(`"url": "https://www\\.montana\\.com\\.eg/${name.replace('.', '\\.')}"`, 'g'),
+    `"url": "https://www.montana.com.eg/en/${name}"`
+  );
+  const EN_PAGE_META = {
+    'about.html': {
+      desc: 'Discover Montaña Naturals — Egyptian cosmetic skincare brand with nationwide 24–48h delivery and Cash on Delivery.',
+      h2: 'About Us',
+      ldName: 'About Us — Montaña Naturals',
+    },
+    'contact.html': {
+      desc: 'Contact Montaña Naturals customer care via phone or WhatsApp +201210021115 daily from 9 AM to 11 PM.',
+      ldName: 'Contact Us — Montaña Naturals',
+    },
+    'faq.html': {
+      desc: 'Answers to frequently asked questions about 24–48h shipping, Cash on Delivery, 14-day returns, and product usage — Montaña Naturals.',
+      ldName: 'Frequently Asked Questions — Montaña Naturals',
+    },
+    'returns.html': {
+      desc: 'Return & exchange policy at Montaña Naturals within 14 days of delivery with full inspection upon delivery.',
+      ldName: 'Return & Exchange Policy — Montaña Naturals',
+    },
+    'ingredients.html': {
+      desc: 'Active cosmetic ingredients in Montaña Naturals formulas: Alpha Arbutin, Licorice Extract, Niacinamide, Salicylic Acid, and Panthenol.',
+      ldName: 'Active Ingredients Guide — Montaña Naturals',
+    },
+  };
+  if (EN_PAGE_META[name]) {
+    const m = EN_PAGE_META[name];
+    html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${m.desc}">`);
+    html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${m.desc}">`);
+    html = html.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${titleEn}">`);
+    html = html.replace(/"name": "[^"]+"/, `"name": "${m.ldName}"`);
+  }
   html = injectEnScripts(html);
   if (!html.includes('seo.js')) {
     html = html.replace('</head>', '    <script src="../js/seo.js" defer></script>\n</head>');

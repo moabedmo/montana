@@ -186,6 +186,11 @@ function renderPage(resolved, reviewList) {
   document.title = `${bundle.name} | Montana`;
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.content = `${bundle.headline} — ${bundle.name} من Montaña. شحن مجاني والدفع عند الاستلام.`;
+  if (window.MontanaSEO?.setBundleMeta) {
+    window.MontanaSEO.setBundleMeta(resolved);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => window.MontanaSEO?.setBundleMeta?.(resolved), { once: true });
+  }
 
   root.innerHTML = `
     <header class="bl-top">

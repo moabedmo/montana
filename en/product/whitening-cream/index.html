@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#9B6CB8">
+    <title>Brightening Cream - 50مل | Montana</title>
+    <link rel="icon" href="/images/logo.png" type="image/png">
+    <script src="/js/seo.js" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/pages.css">
+    <link rel="stylesheet" href="/premium.css">
+    <link rel="stylesheet" href="/dark-theme.css">
+    <style>
+        .pd-loading,.pd-error{padding:60px 20px;text-align:center;color:var(--text-muted)}
+        .pd-bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+            display: flex; gap: 8px; padding: 12px 14px;
+            background: rgba(255,255,255,0.98);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(146,117,164,0.18);
+            box-shadow: 0 -4px 20px rgba(45,27,61,0.08);
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+            max-width: 760px; margin: 0 auto;
+        }
+        @media (min-width: 769px) {
+            .pd-bottom-bar { max-width: 880px; border-radius: 16px 16px 0 0; }
+        }
+        .pd-buy-now {
+            flex: 1.3;
+            background: linear-gradient(135deg, #D8B559, #C9A84C);
+            color: #2D1B3D !important;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            font-family: 'Tajawal', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 14px rgba(201,168,76,.35);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        .pd-buy-now:active { transform: scale(0.97); }
+        .pd-add-cart {
+            flex: 0.9;
+            background: linear-gradient(135deg, #9275A4, #6E5480);
+            border-radius: 12px;
+            font-size: 14px;
+        }
+        .pd-toast-msg {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2D1B3D;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(201,168,76,.4);
+            white-space: nowrap;
+            animation: pdToastFade .3s ease;
+        }
+        @keyframes pdToastFade {
+            from { opacity: 0; transform: translate(-50%, 10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        /* Rich usage & active ingredients styling */
+        .pd-usage-card {
+            background: rgba(146, 117, 164, 0.05);
+            border: 1px solid rgba(146, 117, 164, 0.18);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 10px;
+        }
+        .pd-usage-steps {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0 0 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .pd-usage-step-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--text-dark, #2D1B3D);
+            line-height: 1.6;
+        }
+        .pd-usage-step-badge {
+            background: linear-gradient(135deg, #9275A4, #6E5480);
+            color: #fff;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .pd-actives-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .pd-active-card {
+            background: #FFFFFF;
+            border: 1px solid rgba(146, 117, 164, 0.15);
+            border-right: 4px solid var(--brand-purple, #9275A4);
+            border-radius: 10px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 8px rgba(45, 27, 61, 0.03);
+            transition: all 0.2s ease;
+        }
+        .pd-active-card:hover {
+            border-right-color: var(--brand-gold, #C9A84C);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(45, 27, 61, 0.07);
+        }
+        .pd-active-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .pd-active-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--brand-purple-dark, #4a2c5a);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pd-active-name i {
+            color: var(--brand-gold, #C9A84C);
+            font-size: 12px;
+        }
+        .pd-active-role {
+            font-size: 11px;
+            font-weight: 700;
+            color: #8a6c1e;
+            background: rgba(216, 181, 89, 0.14);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+        .pd-active-benefit {
+            font-size: 12.5px;
+            color: var(--text-muted, #555);
+            line-height: 1.6;
+            margin: 0;
+        }
+    </style>
+    <meta name="description" content="Targets melasma, post-acne marks, hyperpigmentation, underarm darkness, and sun-induced body discoloration. Delivers brightening and radiance for face and ">
+    <link rel="canonical" href="https://www.montana.com.eg/en/product/whitening-cream">
+    <link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/product/whitening-cream">
+    <link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/product/whitening-cream">
+    <link rel="alternate" hreflang="x-default" href="https://www.montana.com.eg/product/whitening-cream">
+    <meta property="og:type" content="product">
+    <meta property="og:site_name" content="Montana">
+    <meta property="og:title" content="Brightening Cream - 50مل | Montana">
+    <meta property="og:description" content="Targets melasma, post-acne marks, hyperpigmentation, underarm darkness, and sun-induced body discoloration. Delivers brightening and radiance for face and ">
+    <meta property="og:url" content="https://www.montana.com.eg/en/product/whitening-cream">
+    <meta property="og:image" content="https://www.montana.com.eg/images/p3.png">
+    <meta property="og:locale" content="en_US">
+    <script type="application/ld+json" id="montana-jsonld">{"@context":"https://schema.org","@graph":[{"@type":"Product","name":"Brightening Cream - 50مل","sku":"whitening-cream","description":"Targets melasma, post-acne marks, hyperpigmentation, underarm darkness, and sun-induced body discoloration. Delivers brightening and radiance for face and delicate areas. Finally — a cream that reveals your natural glow.","image":"https://www.montana.com.eg/images/p3.png","brand":{"@type":"Brand","name":"Montaña Naturals"},"offers":{"@type":"Offer","priceCurrency":"EGP","price":"249","availability":"https://schema.org/InStock","url":"https://www.montana.com.eg/en/product/whitening-cream"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.montana.com.eg/en/"},{"@type":"ListItem","position":2,"name":"Shop","item":"https://www.montana.com.eg/en/category.html"},{"@type":"ListItem","position":3,"name":"Brightening Cream - 50مل","item":"https://www.montana.com.eg/en/product/whitening-cream"}]}]}</script>
+</head>
+<body class="mnt-en">
+
+<!-- App Back Header -->
+<div class="page-header">
+    <a href="/en/category.html" class="page-back"><i class="fas fa-arrow-left"></i></a>
+    <h2>Product details</h2>
+    <div class="page-header-actions">
+        <button class="page-action-btn" type="button" aria-label="Wishlist"><i class="far fa-heart"></i></button>
+        <button class="page-action-btn" type="button" aria-label="Share"><i class="fas fa-share-alt"></i></button>
+        <a href="/en/checkout.html" class="page-action-btn page-cart" title="Cart" aria-label="Cart">
+            <i class="fas fa-shopping-bag"></i>
+            <span class="badge cart-badge" style="display:none">0</span>
+        </a>
+    </div>
+</div>
+
+<div id="pdRoot">
+    <div class="pd-page-layout">
+      <div class="pd-gallery">
+        <div class="pd-gallery-main"><img src="/images/p3.png" alt="Brightening Cream"></div>
+      </div>
+      <div class="pd-info">
+        <span class="pd-brand">Montaña</span>
+        <h1 class="pd-title">Brightening Cream - 50مل</h1>
+        <div class="pd-price-row">
+          <div class="pd-prices">
+            <span class="pd-price-current">249 EGP</span>
+          </div>
+        </div>
+        <p class="pd-desc">Targets melasma, post-acne marks, hyperpigmentation, underarm darkness, and sun-induced body discoloration. Delivers brightening and radiance for face and delicate areas. Finally — a cream that reveals your natural glow.</p>
+        <div class="pd-section"><h2>Key Ingredients</h2><p>Alpha Arbutin, Licorice Extract, Niacinamide, Lactic Acid, Zinc Oxide, Vitamin C, Vitamin E, Rose Oil</p></div>
+        <p class="pd-indication-note">Cosmetic skincare use only. Does not replace medical consultation.</p>
+      </div>
+    </div>
+</div>
+<script src="/js/meta-pixel.js?v=16"></script>
+<script src="/js/metaEvents.js?v=17"></script>
+<script src="/components.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/lang-switch.js?v=2"></script>
+<script type="module">
+import { products as productsApi, ingredients as ingredientsApi, reviews as reviewsApi } from '/js/store-api.js';
+import { getProductIndications, getProductDetails, PRODUCT_NAMES, COSMETIC_DISCLAIMER } from '/js/indications-data.js';
+import { localizeProduct, formatPrice, getLocale, productUrl } from '/js/i18n/locale.js?v=3';
+import { UI_STRINGS, PRODUCT_COPY, COSMETIC_DISCLAIMER as EN_DISCLAIMER } from '/js/i18n/en.js';
+import { escapeHtml } from '/js/escape-html.js';
+
+/** Wait until MontanaMeta is ready — product module can finish before deferred inject. */
+function fireViewContentWhenReady(payload) {
+    const tryFire = () => {
+        if (!window.MontanaMeta || typeof window.MontanaMeta.trackViewContent !== 'function') return false;
+        // Prefer waiting until fbq stub exists so browser+server both send
+        if (typeof window.fbq !== 'function') return false;
+        console.log('[Montana Meta] ViewContent →', JSON.stringify('ViewContent'), payload);
+        window.MontanaMeta.trackViewContent(payload);
+        return true;
+    };
+    if (tryFire()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+        if (tryFire() || ++tries > 100) {
+            clearInterval(timer);
+            if (tries > 100) {
+                // Last resort: fire CAPI-only path if helper loaded but pixel stub never did
+                if (window.MontanaMeta?.trackViewContent) {
+                    console.warn('[Montana Meta] ViewContent firing without fbq stub');
+                    window.MontanaMeta.trackViewContent(payload);
+                } else {
+                    console.error('Meta ViewContent: MontanaMeta never loaded');
+                }
+            }
+        }
+    }, 50);
+}
+
+const L = () => (getLocale() === 'en' ? UI_STRINGS.product : null);
+
+const params = new URLSearchParams(location.search);
+const pathSlug = location.pathname.match(/\/product\/([^/?#]+)/)?.[1];
+const slug = params.get('slug') || (pathSlug ? decodeURIComponent(pathSlug) : null);
+const root = document.getElementById('pdRoot');
+
+function stars(rating) {
+    const full = Math.floor(rating), half = rating - full >= 0.5;
+    let html = '';
+    for (let i = 0; i < full; i++) html += '<i class="fas fa-star"></i>';
+    if (half) html += '<i class="fas fa-star-half-alt"></i>';
+    for (let i = full + (half ? 1 : 0); i < 5; i++) html += '<i class="far fa-star"></i>';
+    return html;
+}
+
+function renderReviewsSection(p, reviewList) {
+    const P = L() || {};
+    const ratingOptions = getLocale() === 'en'
+      ? [
+          ['', P.reviewRating || 'Rating'],
+          ['5', P.reviewExcellent || '★★★★★ Excellent'],
+          ['4', P.reviewVeryGood || '★★★★☆ Very good'],
+          ['3', P.reviewGood || '★★★☆☆ Good'],
+          ['2', P.reviewFair || '★★☆☆☆ Fair'],
+          ['1', P.reviewPoor || '★☆☆☆☆ Poor'],
+        ]
+      : [
+          ['', 'Rating'], ['5', '★★★★★ Excellent'], ['4', '★★★★☆ Very good'], ['3', '★★★☆☆ Good'], ['2', '★★☆☆☆ Fair'], ['1', '★☆☆☆☆ Poor'],
+        ];
+
+    const listHtml = reviewList.length ? reviewList.map(r => `
+        <div style="border-bottom:1px solid var(--border);padding:12px 0">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>${r.customer_name}</strong>
+                <span>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+            </div>
+            ${r.comment ? `<p style="font-size:13px;color:var(--text-light);margin-top:6px">${r.comment}</p>` : ''}
+        </div>`).join('') : `<p style="text-align:center;padding:12px;color:var(--text-muted);font-size:13px">${L()?.noReviews || 'No reviews yet — be the first!'}</p>`;
+
+    return `
+            <div class="pd-section">
+                <div class="pd-section-header"><h3>${L()?.reviews || 'Reviews'} (${reviewList.length})</h3></div>
+                <div id="reviewsList">${listHtml}</div>
+                <form id="reviewForm" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+                    <input type="text" id="reviewName" placeholder="${P.reviewName || 'Your name'}" required style="padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit">
+                    <select id="reviewRating" required style="padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit">
+                        ${ratingOptions.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}
+                    </select>
+                    <textarea id="reviewComment" placeholder="${getLocale() === 'en' ? (P.reviewComment || 'Your comment (optional)') : 'Your comment (optional)'}" rows="3" style="padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit"></textarea>
+                    <button type="submit" class="pd-add-cart" style="position:static;width:100%"><i class="fas fa-star"></i> ${P.writeReview || 'Submit review'}</button>
+                    <p id="reviewMsg" style="font-size:12px;text-align:center;display:none"></p>
+                </form>
+            </div>`;
+}
+
+function renderIndicationsSection(slug) {
+    if (getLocale() === 'en') {
+        const copy = PRODUCT_COPY[slug];
+        if (!copy) return '';
+        const tags = copy.concerns.split('·').map((t) => t.trim()).filter(Boolean);
+        const tagsHtml = tags.map((t) => `<li><i class="fas fa-check-circle"></i> ${t}</li>`).join('');
+        return `
+            <div class="pd-divider"></div>
+            <div class="pd-section">
+                <h3>${UI_STRINGS.product.indications}</h3>
+                <p class="pd-indication-usage">${copy.tagline}. ${copy.description.slice(0, 160)}…</p>
+                <ul class="pd-features pd-indication-tags">${tagsHtml}</ul>
+                <p class="pd-indication-note">${EN_DISCLAIMER}</p>
+            </div>`;
+    }
+
+    const ind = getProductIndications(slug);
+    if (!ind) return '';
+
+    const tags = ind.tags
+        .map(t => `<li><i class="fas fa-check-circle"></i> ${t}</li>`)
+        .join('');
+
+    const combo = ind.combo?.length
+        ? `<p class="pd-indication-combo"><strong>Pairs well with:</strong> ${ind.combo.map(s => PRODUCT_NAMES[s] || s).join(' · ')}</p>`
+        : '';
+
+    return `
+            <div class="pd-divider"></div>
+            <div class="pd-section">
+                <h3>Indications</h3>
+                <p class="pd-indication-usage">${ind.usage}</p>
+                <ul class="pd-features pd-indication-tags">${tags}</ul>
+                ${combo}
+                <blockquote class="pd-indication-story">${ind.story}</blockquote>
+                <p class="pd-indication-note">${COSMETIC_DISCLAIMER}</p>
+            </div>`;
+}
+
+function renderUsageSection(slug) {
+    const details = getProductDetails(slug);
+    if (!details?.howToUse) return '';
+    const { frequency, steps, tips } = details.howToUse;
+    const stepsHtml = (steps || []).map((step, idx) => `
+        <li class="pd-usage-step-item">
+            <span class="pd-usage-step-badge">${idx + 1}</span>
+            <span>${escapeHtml(step)}</span>
+        </li>
+    `).join('');
+
+    return `
+        <div class="pd-divider"></div>
+        <div class="pd-section">
+            <div class="pd-section-header">
+                <h3><i class="fas fa-hand-holding-heart" style="color:var(--brand-purple);margin-left:6px;"></i> طريقة الاستعمال الصحيحة</h3>
+            </div>
+            <div class="pd-usage-card">
+                <div style="font-size:13.5px;font-weight:700;color:var(--brand-purple-dark, #4a2c5a);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+                    <i class="fas fa-clock" style="color:var(--brand-gold, #C9A84C);"></i>
+                    <span>توقيت ومعدل الاستخدام: ${escapeHtml(frequency)}</span>
+                </div>
+                <ul class="pd-usage-steps">
+                    ${stepsHtml}
+                </ul>
+                ${tips ? `
+                <div style="margin-top:14px;padding:10px 14px;background:rgba(216, 181, 89, 0.12);border-radius:8px;font-size:12.5px;color:#7a5a14;display:flex;align-items:center;gap:8px;">
+                    <i class="fas fa-lightbulb" style="color:#C9A84C;font-size:14px;"></i>
+                    <span><strong>نصيحة الصيدلي:</strong> ${escapeHtml(tips)}</span>
+                </div>` : ''}
+            </div>
+        </div>`;
+}
+
+function renderActiveIngredientsDetailedSection(slug) {
+    const details = getProductDetails(slug);
+    const actives = details?.activeIngredients;
+    if (!actives?.length) return '';
+
+    const cardsHtml = actives.map(act => `
+        <div class="pd-active-card">
+            <div class="pd-active-header">
+                <span class="pd-active-name"><i class="fas fa-sparkles"></i> ${escapeHtml(act.name)}</span>
+                <span class="pd-active-role">${escapeHtml(act.role)}</span>
+            </div>
+            <p class="pd-active-benefit">${escapeHtml(act.benefit)}</p>
+        </div>
+    `).join('');
+
+    return `
+        <div class="pd-divider"></div>
+        <div class="pd-section">
+            <div class="pd-section-header">
+                <h3><i class="fas fa-flask" style="color:var(--brand-gold);margin-left:6px;"></i> المواد الفعالة وسر فعاليتها (كل مادة بتعمل إيه)</h3>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">تركيبة صيدلانية متطورة خالية من البارابين ومصرحة من هيئة الدواء المصرية (EDA):</p>
+            <div class="pd-actives-grid">
+                ${cardsHtml}
+            </div>
+        </div>`;
+}
+
+function renderProduct(p, related, ingredientsList, reviewList) {
+    if (window.MontanaSEO) window.MontanaSEO.setProductMeta(p, reviewList);
+    const pn = escapeHtml(p.name);
+    const pdesc = escapeHtml(p.description);
+    const pimg = escapeHtml(p.image_url);
+    const psize = p.size ? escapeHtml(p.size) : '';
+    const discountPct = p.old_price ? Math.round((1 - p.price / p.old_price) * 100) : null;
+    const sep = ',';
+    const ingredients = (p.ingredients || '').split(sep).map(s => s.trim()).filter(Boolean);
+    const matchIngredient = (token) => ingredientsList.find(ing => token.includes(ing.name));
+    const reviewsLabel = UI_STRINGS.product.reviewsCount;
+    const validReviews = (reviewList || []).filter(r => r && Number(r.rating) > 0);
+    const actualRating = validReviews.length
+        ? (validReviews.reduce((s, r) => s + Number(r.rating), 0) / validReviews.length).toFixed(1)
+        : null;
+
+    root.innerHTML = `
+    <div class="pd-page-layout">
+        <div class="pd-gallery">
+            <div class="pd-gallery-main"><img src="${pimg}" alt="${pn}"></div>
+        </div>
+        <div class="pd-info">
+            <span class="pd-brand">Montaña</span>
+            <h1 class="pd-title">${pn}${psize ? ' - ' + psize : ''}</h1>
+            ${validReviews.length ? `
+            <div class="pd-rating">
+                <div class="stars">${stars(Number(actualRating))}</div>
+                <span>${actualRating} (${validReviews.length} ${reviewsLabel})</span>
+            </div>` : ''}
+            <div class="pd-price-row">
+                <div class="pd-prices">
+                    <span class="pd-price-current">${formatPrice(p.price)}</span>
+                    ${p.old_price ? `<span class="pd-price-old">${formatPrice(p.old_price)}</span>` : ''}
+                </div>
+                ${discountPct ? `<span class="pd-discount">-${discountPct}%</span>` : ''}
+            </div>
+
+            <div class="pd-trust-box" style="margin: 16px 0; padding: 14px 16px; background: #FBF6F0; border-radius: 12px; border: 1px solid rgba(198,164,92,.25);">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;font-weight:700;color:#2E2537;">
+                    <i class="fas fa-truck" style="color:#C6A45C;width:18px;"></i>
+                    <span>${getLocale() === 'en' ? 'Free shipping on 3+ items or bundles 🎁' : 'Free shipping on 3+ products or any routine bundle 🎁'}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;font-weight:700;color:#2E2537;">
+                    <i class="fas fa-shield-alt" style="color:#C6A45C;width:18px;"></i>
+                    <span>${getLocale() === 'en' ? 'Egyptian Drug Authority (EDA) licensed · Paraben free' : 'EDA / MOH Licensed المصرية (EDA) · Paraben-free'}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#2E2537;">
+                    <i class="fas fa-box-open" style="color:#C6A45C;width:18px;"></i>
+                    <span>${getLocale() === 'en' ? 'Fast delivery 24-48h with inspection before payment' : 'توصيل سريع 24–48 Hours عبر Bosta مع حق المعاينة'}</span>
+                </div>
+            </div>
+
+            <a href="https://wa.me/201210021115?text=${encodeURIComponent('مرحباً، أود طلب: ' + p.name + ' بسعر ' + Math.round(p.price) + ' EGP')}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;margin-bottom:16px;background:#25D366;color:#fff;border-radius:10px;font-weight:700;text-decoration:none;font-size:14px;box-shadow:0 4px 14px rgba(37,211,102,.25);">
+                <i class="fab fa-whatsapp" style="font-size:18px;"></i>
+                <span>${getLocale() === 'en' ? 'Order instantly via WhatsApp' : 'Order instantly via WhatsApp'}</span>
+            </a>
+
+            <div class="pd-divider"></div>
+
+            <div class="pd-section">
+                <h3>${L()?.description || 'Description'}</h3>
+                <p>${pdesc}</p>
+            </div>
+
+            ${renderIndicationsSection(p.slug)}
+
+            ${renderUsageSection(p.slug)}
+
+            ${renderActiveIngredientsDetailedSection(p.slug)}
+
+            <div class="pd-divider"></div>
+            ${renderReviewsSection(p, reviewList)}
+
+            ${related.length ? `
+            <div class="pd-divider"></div>
+            <div class="pd-section">
+                <h3>${getLocale() === 'en' ? 'You may also like' : 'You may also like'}</h3>
+                <div class="pd-related">
+                    ${related.map(r => {
+                        const rr = localizeProduct(r) || r;
+                        return `
+                        <a href="${productUrl(r.slug)}" class="pd-related-card" style="text-decoration:none;color:inherit">
+                            <img src="${escapeHtml(rr.image_url || r.image_url)}" alt="${escapeHtml(rr.name)}">
+                            <span class="pd-related-brand">Montaña</span>
+                            <span class="pd-related-name">${rr.name}</span>
+                            <span class="pd-related-price">${formatPrice(r.price)}</span>
+                        </a>`;
+                    }).join('')}
+                </div>
+            </div>` : ''}
+        </div>
+    </div>
+
+    <div class="pd-bottom-bar">
+        <div class="pd-qty">
+            <button id="qtyMinus">-</button>
+            <span id="qtyVal">1</span>
+            <button id="qtyPlus">+</button>
+        </div>
+        <button class="pd-add-cart" id="addToCartBtn" type="button" ${p.stock <= 0 ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>
+            <i class="fas fa-shopping-bag"></i> <span>${p.stock <= 0 ? (getLocale() === 'en' ? 'Out of stock' : 'نفذت') : (getLocale() === 'en' ? 'Add' : 'Add to bag')}</span>
+        </button>
+        <button class="pd-buy-now" id="buyNowBtn" type="button" ${p.stock <= 0 ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>
+            <i class="fas fa-bolt"></i> <span>${p.stock <= 0 ? (getLocale() === 'en' ? 'Sold out' : 'غير متوفر') : (getLocale() === 'en' ? `Buy now — ${formatPrice(p.price)}` : `شراء الآن — ${Math.round(p.price)} EGP`)}</span>
+        </button>
+    </div>
+    <div id="pdToast" class="pd-toast-msg" style="display:none"></div>`;
+
+    let qty = 1;
+    const qtyEl = document.getElementById('qtyVal');
+    document.getElementById('qtyMinus').addEventListener('click', () => { qty = Math.max(1, qty - 1); qtyEl.textContent = qty; });
+    document.getElementById('qtyPlus').addEventListener('click', () => { qty = qty + 1; qtyEl.textContent = qty; });
+
+    const showToast = (html) => {
+        const toast = document.getElementById('pdToast');
+        if (!toast) return;
+        toast.innerHTML = html;
+        toast.style.display = 'flex';
+        clearTimeout(window.__pdToastTimer);
+        window.__pdToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    };
+
+    document.getElementById('addToCartBtn').addEventListener('click', function () {
+        if (p.stock <= 0) return;
+        window.Cart.add({ id: p.id, name: p.name + (p.size ? ' - ' + p.size : ''), image: p.image_url, price: p.price }, qty);
+        const original = this.innerHTML;
+        this.innerHTML = getLocale() === 'en' ? '<i class="fas fa-check"></i> Added' : '<i class="fas fa-check"></i> تم الحفظ';
+        setTimeout(() => { this.innerHTML = original; }, 1500);
+        const msg = getLocale() === 'en'
+            ? '<span>✓ Added to bag!</span> <a href="/en/checkout.html" style="color:#D8B559;font-weight:800;text-decoration:underline">Checkout →</a>'
+            : '<span>✓ تمت الإضافة بنجاح!</span> <a href="/en/checkout.html" style="color:#D8B559;font-weight:800;text-decoration:underline;margin-inline-start:8px">Checkout الآن ←</a>';
+        showToast(msg);
+    });
+
+    document.getElementById('buyNowBtn')?.addEventListener('click', function () {
+        if (p.stock <= 0) return;
+        window.Cart.add({ id: p.id, name: p.name + (p.size ? ' - ' + p.size : ''), image: p.image_url, price: p.price }, qty);
+        window.location.href = '/checkout.html';
+    });
+
+    try {
+        fireViewContentWhenReady({
+            content_ids: [String(p.id)],
+            content_name: p.name,
+            content_type: 'product',
+            value: Number(p.price) || 0,
+            currency: 'EGP',
+        });
+    } catch (_) { /* ignore */ }
+
+    document.getElementById('reviewForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msgEl = document.getElementById('reviewMsg');
+        try {
+            await reviewsApi.submit({
+                product_id: p.id,
+                customer_name: document.getElementById('reviewName').value.trim(),
+                rating: parseInt(document.getElementById('reviewRating').value, 10),
+                comment: document.getElementById('reviewComment').value.trim()
+            });
+            msgEl.textContent = UI_STRINGS.product.reviewThanks;
+            msgEl.style.color = '#27ae60';
+            msgEl.style.display = 'block';
+            e.target.reset();
+            const updated = await productsApi.get(p.slug);
+            const list = await reviewsApi.listForProduct(p.id);
+            document.getElementById('reviewsList').innerHTML = list.length ? list.map(r => `
+                <div style="border-bottom:1px solid var(--border);padding:12px 0">
+                    <div style="display:flex;justify-content:space-between"><strong>${r.customer_name}</strong><span>${'★'.repeat(r.rating)}</span></div>
+                    ${r.comment ? `<p style="font-size:13px;margin-top:6px">${r.comment}</p>` : ''}
+                </div>`).join('') : '';
+            document.querySelector('.pd-section-header h3').textContent = `${L()?.reviews || 'Reviews'} (${list.length})`;
+        } catch {
+            msgEl.textContent = UI_STRINGS.product.reviewError;
+            msgEl.style.color = '#EF5350';
+            msgEl.style.display = 'block';
+        }
+    });
+}
+
+(async () => {
+    if (!slug) {
+        root.innerHTML = `<div class="pd-error">No product selected<br><a href="/en/category.html">Browse products</a></div>`;
+        return;
+    }
+    try {
+        const raw = await productsApi.get(slug);
+        const product = localizeProduct(raw) || raw;
+        const [all, ingredientsList, reviewList] = await Promise.all([
+            productsApi.list(),
+            ingredientsApi.list(),
+            reviewsApi.listForProduct(product.id)
+        ]);
+        const related = all.filter(x => x.slug !== slug).slice(0, 3).map((x) => localizeProduct(x) || x);
+        renderProduct(product, related, ingredientsList, reviewList);
+    } catch (e) {
+        root.innerHTML = `<div class="pd-error">${getLocale() === 'en' ? 'Product not found' : 'Product not found'}<br><a href="/en/category.html">${getLocale() === 'en' ? 'Browse products' : 'Browse products'}</a></div>`;
+    }
+})();
+</script>
+</body>
+</html>

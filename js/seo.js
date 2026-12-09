@@ -192,14 +192,18 @@
     if (opts.schema) injectJsonLd(opts.schema);
   }
 
-  function setProductMeta(product) {
+  function setProductMeta(product, reviewList) {
     if (!product) return;
     var loc = locale();
     var name = product.name + (product.size ? ' - ' + product.size : '');
     var desc = (product.description || '').slice(0, 155);
     var path = (loc === 'en' ? '/en/product/' : '/product/') + encodeURIComponent(product.slug || '');
     var img = product.image_url || DEFAULT_IMAGE;
-    if (img && !/^https?:\/\//.test(img)) img = SITE + '/' + img.replace(/^\.\.\//, '');
+    if (img && !/^https?:\/\//.test(img)) img = SITE + '/' + img.replace(/^\.\.\//, '').replace(/^\/+/, '');
+    var validReviews = Array.isArray(reviewList) ? reviewList.filter(function (r) { return r && Number(r.rating) > 0; }) : [];
+    var avgRating = validReviews.length
+      ? (validReviews.reduce(function (sum, r) { return sum + Number(r.rating); }, 0) / validReviews.length).toFixed(1)
+      : null;
 
     setPageMeta({
       page: 'product',
@@ -226,10 +230,10 @@
               availability: (product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'),
               url: SITE + path,
             },
-            aggregateRating: product.review_count > 0 ? {
+            aggregateRating: validReviews.length > 0 ? {
               '@type': 'AggregateRating',
-              ratingValue: String(product.rating || 5),
-              reviewCount: String(product.review_count || 0),
+              ratingValue: String(avgRating),
+              reviewCount: String(validReviews.length),
             } : undefined,
           },
           {
@@ -238,6 +242,54 @@
               { '@type': 'ListItem', position: 1, name: loc === 'en' ? 'Home' : 'الرئيسية', item: SITE + (loc === 'en' ? '/en/' : '/') },
               { '@type': 'ListItem', position: 2, name: loc === 'en' ? 'Shop' : 'المتجر', item: SITE + (loc === 'en' ? '/en/category.html' : '/category.html') },
               { '@type': 'ListItem', position: 3, name: name, item: SITE + path },
+            ],
+          },
+        ],
+      },
+    });
+  }
+
+  function setBundleMeta(resolved) {
+    if (!resolved || !resolved.bundle) return;
+    var b = resolved.bundle;
+    var firstProd = (resolved.products && resolved.products[0]) || {};
+    var path = '/bundle/' + encodeURIComponent(b.slug || '');
+    var rawImg = firstProd.image_url || DEFAULT_IMAGE;
+    var img = /^https?:\/\//.test(rawImg) ? rawImg : SITE + '/' + String(rawImg).replace(/^\.\.\//, '').replace(/^\/+/, '');
+    var desc = (b.headline + ' — ' + b.name + ' من Montaña. شحن مجاني والدفع عند الاستلام.').slice(0, 155);
+
+    setPageMeta({
+      page: 'bundle',
+      locale: 'ar',
+      title: b.name + ' | Montana',
+      description: desc,
+      path: path,
+      image: img,
+      type: 'product',
+      schema: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Product',
+            name: b.name,
+            sku: b.slug,
+            description: desc,
+            image: img,
+            brand: { '@type': 'Brand', name: 'Montaña Naturals' },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'EGP',
+              price: String(Math.round(Number(resolved.bundlePrice) || 0)),
+              availability: resolved.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+              url: SITE + path,
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: SITE + '/' },
+              { '@type': 'ListItem', position: 2, name: 'المتجر', item: SITE + '/category.html' },
+              { '@type': 'ListItem', position: 3, name: b.name, item: SITE + path },
             ],
           },
         ],
@@ -277,6 +329,7 @@
   window.MontanaSEO = {
     setPageMeta: setPageMeta,
     setProductMeta: setProductMeta,
+    setBundleMeta: setBundleMeta,
     setOrganizationSchema: setOrganizationSchema,
     SITE: SITE,
   };
@@ -301,7 +354,7 @@
       setPageMeta({ noindex: true, page: page });
       return;
     }
-    if (page === 'product') return;
+    if (page === 'product' || page === 'bundle') return;
     setPageMeta({ page: page });
     if (page === 'home') setOrganizationSchema();
   });

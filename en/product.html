@@ -275,7 +275,7 @@ function renderReviewsSection(p, reviewList) {
 
     return `
             <div class="pd-section">
-                <div class="pd-section-header"><h3>${L()?.reviews || 'Reviews'} (${p.review_count})</h3></div>
+                <div class="pd-section-header"><h3>${L()?.reviews || 'Reviews'} (${reviewList.length})</h3></div>
                 <div id="reviewsList">${listHtml}</div>
                 <form id="reviewForm" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
                     <input type="text" id="reviewName" placeholder="${P.reviewName || 'Your name'}" required style="padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit">
@@ -391,7 +391,7 @@ function renderActiveIngredientsDetailedSection(slug) {
 }
 
 function renderProduct(p, related, ingredientsList, reviewList) {
-    if (window.MontanaSEO) window.MontanaSEO.setProductMeta(p);
+    if (window.MontanaSEO) window.MontanaSEO.setProductMeta(p, reviewList);
     const pn = escapeHtml(p.name);
     const pdesc = escapeHtml(p.description);
     const pimg = escapeHtml(p.image_url);
@@ -401,6 +401,10 @@ function renderProduct(p, related, ingredientsList, reviewList) {
     const ingredients = (p.ingredients || '').split(sep).map(s => s.trim()).filter(Boolean);
     const matchIngredient = (token) => ingredientsList.find(ing => token.includes(ing.name));
     const reviewsLabel = UI_STRINGS.product.reviewsCount;
+    const validReviews = (reviewList || []).filter(r => r && Number(r.rating) > 0);
+    const actualRating = validReviews.length
+        ? (validReviews.reduce((s, r) => s + Number(r.rating), 0) / validReviews.length).toFixed(1)
+        : null;
 
     root.innerHTML = `
     <div class="pd-page-layout">
@@ -410,10 +414,11 @@ function renderProduct(p, related, ingredientsList, reviewList) {
         <div class="pd-info">
             <span class="pd-brand">Montaña</span>
             <h1 class="pd-title">${pn}${psize ? ' - ' + psize : ''}</h1>
+            ${validReviews.length ? `
             <div class="pd-rating">
-                <div class="stars">${stars(p.rating)}</div>
-                <span>${p.rating} (${p.review_count} ${reviewsLabel})</span>
-            </div>
+                <div class="stars">${stars(Number(actualRating))}</div>
+                <span>${actualRating} (${validReviews.length} ${reviewsLabel})</span>
+            </div>` : ''}
             <div class="pd-price-row">
                 <div class="pd-prices">
                     <span class="pd-price-current">${formatPrice(p.price)}</span>
@@ -433,7 +438,7 @@ function renderProduct(p, related, ingredientsList, reviewList) {
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#2E2537;">
                     <i class="fas fa-box-open" style="color:#C6A45C;width:18px;"></i>
-                    <span>${getLocale() === 'en' ? 'Fast delivery 24-48h with inspection before payment' : 'توصيل سريع 24–48 ساعة عبر Bosta مع حق المعاينة'}</span>
+                    <span>${getLocale() === 'en' ? 'Fast delivery 24-48h with inspection before payment' : 'توصيل سريع 24–48 Hours عبر Bosta مع حق المعاينة'}</span>
                 </div>
             </div>
 
@@ -556,7 +561,7 @@ function renderProduct(p, related, ingredientsList, reviewList) {
                     <div style="display:flex;justify-content:space-between"><strong>${r.customer_name}</strong><span>${'★'.repeat(r.rating)}</span></div>
                     ${r.comment ? `<p style="font-size:13px;margin-top:6px">${r.comment}</p>` : ''}
                 </div>`).join('') : '';
-            document.querySelector('.pd-section-header h3').textContent = `Reviews (${updated.review_count})`;
+            document.querySelector('.pd-section-header h3').textContent = `${L()?.reviews || 'Reviews'} (${list.length})`;
         } catch {
             msgEl.textContent = UI_STRINGS.product.reviewError;
             msgEl.style.color = '#EF5350';

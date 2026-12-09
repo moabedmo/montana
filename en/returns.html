@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#9B6CB8">
     <title>Montana | Returns</title>
+    <meta name="description" content="Return & exchange policy at Montaña Naturals within 14 days of delivery with full inspection upon delivery.">
+    <link rel="canonical" href="https://www.montana.com.eg/en/returns.html">
+    <link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/returns.html">
+    <link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/returns.html">
+    <link rel="alternate" hreflang="x-default" href="https://www.montana.com.eg/returns.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Montana | Returns">
+    <meta property="og:description" content="Return & exchange policy at Montaña Naturals within 14 days of delivery with full inspection upon delivery.">
+    <meta property="og:url" content="https://www.montana.com.eg/en/returns.html">
+    <meta property="og:locale" content="en_US">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Return & Exchange Policy — Montaña Naturals",
+      "url": "https://www.montana.com.eg/en/returns.html"
+    }
+    </script>
+    <script src="../js/seo.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet"></noscript>
@@ -31,7 +50,6 @@
         .ret-msg.ok { color: #27ae60; display: block; }
         .ret-msg.err { color: #EF5350; display: block; }
     </style>
-    <script src="../js/seo.js" defer></script>
 </head>
 <body class="mnt-en">
 
@@ -42,9 +60,10 @@
 </div>
 
 <div class="ret-page">
+    <h1 style="font-size:22px;font-weight:900;margin:0 0 14px;color:var(--text);">Return & Exchange Policy</h1>
     <div class="ret-policy">
         <h3><i class="fas fa-info-circle"></i> Return policy</h3>
-        <p id="returnPolicyText">يمكنك إرجاع أو استبدال أي منتج خلال 14 يوماً من تاريخ الاستلام، بشرط أن يكون المنتج في حالته الأصلية ولم يُفتح أو يُستخدم. سيتواصل معك فريقنا خلال 24–48 ساعة لترتيب الاستلام.</p>
+        <p id="returnPolicyText">يمكنك إرجاع أو استبدال أي منتج خلال 14 Days من تاريخ الاستلام، بشرط أن يكون المنتج في حالته الأصلية ولم يُفتح أو يُستخدم. سيتواصل معك فريقنا خلال 24–48 Hours لترتيب الاستلام.</p>
     </div>
 
     <form class="ret-form" id="returnForm">
@@ -98,7 +117,7 @@ try {
   const days = await settings.get('return_days');
   if (days) {
     document.getElementById('returnPolicyText').textContent =
-      `يمكنك إرجاع أو استبدال أي منتج خلال ${days} يوماً من تاريخ الاستلام، بشرط أن يكون المنتج في حالته الأصلية ولم يُفتح أو يُستخدم. سيتواصل معك فريقنا خلال 24–48 ساعة.`;
+      `يمكنك إرجاع أو استبدال أي منتج خلال ${days} يوماً من تاريخ الاستلام، بشرط أن يكون المنتج في حالته الأصلية ولم يُفتح أو يُستخدم. سيتواصل معك فريقنا خلال 24–48 Hours.`;
   }
 } catch { /* default text */ }
 
