@@ -6,9 +6,9 @@
     <meta property="og:description" content="Advanced Egyptian Ministry of Health approved formulas for dark spots, acne, and skin recovery.">
     <meta property="og:url" content="https://www.montana.com.eg/en/">
     <meta property="og:image" content="https://www.montana.com.eg/images/hero-banner-clean.webp">
-    <script src="../js/analytics-config.js?v=2"></script>
-    <script src="../js/meta-pixel.js?v=16"></script>
-    <script src="../js/metaEvents.js?v=17"></script>
+    <script src="../js/analytics-config.js?v=2" defer></script>
+    <script src="../js/meta-pixel.js?v=16" defer></script>
+    <script src="../js/metaEvents.js?v=17" defer></script>
     <script src="../js/analytics.js?v=2" defer></script>
     <script src="../js/perf.js?v=2" defer></script>
     <script src="../js/seo.js?v=2" defer></script>
@@ -136,11 +136,14 @@
     }
     </script>
     
-    <!-- Fonts -->
+    <!-- Fonts (non-blocking) & LCP Hero Preload -->
+    <link rel="preload" as="image" href="../images/hero-banner-clean-1100.webp" media="(min-width: 769px)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     
     <style>
       :root {
@@ -1606,7 +1609,7 @@
     <div class="container lux-header-inner">
         <!-- Logo -->
         <a href="/en/index.html" class="lux-logo" aria-label="Montana Naturals Home">
-            <img src="../images/logo.png" alt="Montaña Naturals">
+            <img src="../images/logo.png" width="636" height="122" alt="Montaña Naturals">
         </a>
         
         <!-- Navigation Menu -->
@@ -1679,7 +1682,7 @@
             <picture>
                 <source media="(max-width: 768px)" srcset="../images/hero-products-mobile.webp">
                 <source media="(min-width: 769px)" srcset="../images/hero-banner-clean-1100.webp 1100w, ../images/hero-banner-clean.webp 1600w">
-                <img src="../images/hero-banner-clean.webp" alt="Original Montaña Naturals Collection" fetchpriority="high">
+                <img src="../images/hero-banner-clean.webp" width="1600" height="900" alt="Original Montaña Naturals Collection" fetchpriority="high">
             </picture>
             <div class="lux-hero-badge-overlay">
                 <i class="fas fa-award"></i>
@@ -1744,9 +1747,9 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 69 EGP</span>
-                    <img src="../images/p5-cut.webp" alt="Post-laser cream" loading="lazy" decoding="async">
+                    <img src="../images/p5-cut.webp" width="512" height="512" alt="Post-laser cream" loading="lazy" decoding="async">
                     <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Post-Laser Care Duo</h3>
@@ -1790,9 +1793,9 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 29 EGP</span>
-                    <img src="../images/p3-cut.webp" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
                     <span class="lux-routine-plus">+</span>
-                    <img src="../images/p4-cut.webp" alt="Hand & Body Lotion" loading="lazy" decoding="async">
+                    <img src="../images/p4-cut.webp" width="512" height="512" alt="Hand & Body Lotion" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Body Brightening & Smoothness Duo</h3>
@@ -1836,9 +1839,9 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 49 EGP</span>
-                    <img src="../images/p2-cut.webp" alt="Cleanser Daily Whitening" loading="lazy" decoding="async">
+                    <img src="../images/p2-cut.webp" width="512" height="512" alt="Cleanser Daily Whitening" loading="lazy" decoding="async">
                     <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Face Brightening & Dark Spots Duo</h3>
@@ -1882,9 +1885,9 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 49 EGP</span>
-                    <img src="../images/p1-cut.webp" alt="Acne Facial Cleanser" loading="lazy" decoding="async">
+                    <img src="../images/p1-cut.webp" width="512" height="512" alt="Acne Facial Cleanser" loading="lazy" decoding="async">
                     <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Acne & Post-Acne Marks Duo</h3>
@@ -1937,7 +1940,7 @@
             <div class="lux-product-card">
                 <a href="/en/product.html?slug=whitening-cream" class="lux-prod-link" title="View Whitening Cream Details">
                     <div class="lux-prod-img-box">
-                        <img src="../images/p3-premium.webp" alt="Montaña Whitening Cream" loading="lazy">
+                        <img src="../images/p3-premium.webp" width="512" height="512" alt="Montaña Whitening Cream" loading="lazy">
                         <span class="lux-details-hint"><i class="fas fa-search-plus"></i> Tap for Details</span>
                     </div>
                 </a>
@@ -1968,7 +1971,7 @@
             <div class="lux-product-card">
                 <a href="/en/product.html?slug=whitening-cleanser" class="lux-prod-link" title="View Whitening Cleanser Details">
                     <div class="lux-prod-img-box">
-                        <img src="../images/p2-premium.webp" alt="Montaña Whitening Cleanser" loading="lazy">
+                        <img src="../images/p2-premium.webp" width="512" height="512" alt="Montaña Whitening Cleanser" loading="lazy">
                         <span class="lux-details-hint"><i class="fas fa-search-plus"></i> Tap for Details</span>
                     </div>
                 </a>
@@ -1999,7 +2002,7 @@
             <div class="lux-product-card">
                 <a href="/en/product.html?slug=acne-facial-cleanser" class="lux-prod-link" title="View Acne Cleanser Details">
                     <div class="lux-prod-img-box">
-                        <img src="../images/p1-premium.webp" alt="Montaña Acne Facial Cleanser" loading="lazy">
+                        <img src="../images/p1-premium.webp" width="512" height="512" alt="Montaña Acne Facial Cleanser" loading="lazy">
                         <span class="lux-details-hint"><i class="fas fa-search-plus"></i> Tap for Details</span>
                     </div>
                 </a>
@@ -2030,7 +2033,7 @@
             <div class="lux-product-card">
                 <a href="/en/product.html?slug=hand-body-lotion" class="lux-prod-link" title="View Hand & Body Lotion Details">
                     <div class="lux-prod-img-box">
-                        <img src="../images/p4-premium.webp" alt="Montaña Hand & Body Lotion" loading="lazy">
+                        <img src="../images/p4-premium.webp" width="512" height="512" alt="Montaña Hand & Body Lotion" loading="lazy">
                         <span class="lux-details-hint"><i class="fas fa-search-plus"></i> Tap for Details</span>
                     </div>
                 </a>
@@ -2060,7 +2063,7 @@
             <div class="lux-product-card">
                 <a href="/en/product.html?slug=post-laser-cream" class="lux-prod-link" title="View Post-Laser Cream Details">
                     <div class="lux-prod-img-box">
-                        <img src="../images/p5-premium.webp" alt="Montaña Post-Laser Cream" loading="lazy">
+                        <img src="../images/p5-premium.webp" width="512" height="512" alt="Montaña Post-Laser Cream" loading="lazy">
                         <span class="lux-details-hint"><i class="fas fa-search-plus"></i> Tap for Details</span>
                     </div>
                 </a>
@@ -2140,9 +2143,9 @@
         <div class="lux-proof-grid">
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="../images/ba1-before.webp" alt="Before using the brightening routine" loading="lazy">
+                    <img src="../images/ba1-before.webp" width="512" height="1024" alt="Before using the brightening routine" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="../images/ba1-after.webp" alt="Real Brightening Result" loading="lazy">
+                        <img src="../images/ba1-after.webp" width="512" height="1024" alt="Real Brightening Result" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2161,9 +2164,9 @@
             </div>
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="../images/ba2-before.webp" alt="Before using the post-laser cream" loading="lazy">
+                    <img src="../images/ba2-before.webp" width="512" height="1024" alt="Before using the post-laser cream" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="../images/ba2-after.webp" alt="Post-Laser Recovery Result" loading="lazy">
+                        <img src="../images/ba2-after.webp" width="512" height="1024" alt="Post-Laser Recovery Result" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2182,9 +2185,9 @@
             </div>
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="../images/ba3-before.webp" alt="Before using the acne cleanser" loading="lazy">
+                    <img src="../images/ba3-before.webp" width="512" height="1024" alt="Before using the acne cleanser" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="../images/ba3-after.webp" alt="Acne Marks Clearing Result" loading="lazy">
+                        <img src="../images/ba3-after.webp" width="512" height="1024" alt="Acne Marks Clearing Result" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2210,7 +2213,7 @@
     <div class="container">
         <div class="lux-footer-grid">
             <div class="lux-footer-brand">
-                <img src="../images/logo.png" alt="Montaña">
+                <img src="../images/logo.png" width="636" height="122" alt="Montaña">
                 <p>Montaña Naturals — A leading Egyptian clinical & cosmetic skincare brand, formulated to high purity standards and licensed by the Egyptian Ministry of Health.</p>
             </div>
             <div class="lux-footer-col">
