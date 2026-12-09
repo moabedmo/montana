@@ -29,6 +29,11 @@ function loadEsmData(relPath, exportNames) {
 
 const { BUNDLES, resolveBundle } = loadEsmData('js/bundles.js', ['BUNDLES', 'resolveBundle']);
 const { PRODUCT_COPY } = loadEsmData('js/i18n/en.js', ['PRODUCT_COPY']);
+const { PRODUCT_INDICATIONS, PRODUCT_DETAILS, PRODUCT_NAMES } = loadEsmData('js/indications-data.js', [
+  'PRODUCT_INDICATIONS',
+  'PRODUCT_DETAILS',
+  'PRODUCT_NAMES',
+]);
 
 const SUPABASE_URL = 'https://ikryeyqrithikabwidov.supabase.co';
 const SUPABASE_KEY =
@@ -107,7 +112,51 @@ function upsertHeadMeta(html, { title, description, canonical, ogType = 'website
   return out;
 }
 
-function renderProductStaticHtml(p, { isEn, imgAbs }) {
+function buildProductFaqs(p, { isEn, fullName }) {
+  const details = PRODUCT_DETAILS[p.slug];
+  const priceText = `${Math.round(Number(p.price) || 0)} ${isEn ? 'EGP' : 'ج.م'}`;
+  const ings = (isEn ? PRODUCT_COPY[p.slug]?.ingredients : p.ingredients) || '';
+  if (isEn) {
+    return [
+      {
+        q: `What is ${fullName} used for?`,
+        a: PRODUCT_COPY[p.slug]?.description || `A cosmetic skincare formula from Montaña Naturals priced at ${priceText}.`,
+      },
+      ...(ings
+        ? [
+            {
+              q: `What are the key ingredients in ${fullName}?`,
+              a: `Key listed ingredients: ${ings}.`,
+            },
+          ]
+        : []),
+      {
+        q: `How is ${fullName} delivered and paid for in Egypt?`,
+        a: `Nationwide delivery in 3–4 days via Bosta with 100% Cash on Delivery upon inspection (zero deposit). Free shipping applies on routine bundles or 3+ items.`,
+      },
+    ];
+  }
+  return [
+    {
+      q: `ما هي دواعي استعمال ${fullName}؟`,
+      a: PRODUCT_INDICATIONS[p.slug]?.usage || p.description || `مستحضر عناية تجميلية من Montaña Naturals بسعر ${priceText}.`,
+    },
+    ...(details?.howToUse?.frequency
+      ? [
+          {
+            q: `ما هي طريقة استخدام ${fullName}؟`,
+            a: `${details.howToUse.frequency} ${(details.howToUse.steps || []).slice(0, 2).join(' ')}`.trim(),
+          },
+        ]
+      : []),
+    {
+      q: `ما هي سياسة التوصيل والدفع عند طلب ${fullName}؟`,
+      a: `سعر المنتج ${priceText}، والتوصيل خلال 3–4 أيام عبر شركة بوسطة مع الدفع 100% كاش عند الاستلام بعد المعاينة وبدون أي مقدم.`,
+    },
+  ];
+}
+
+function renderProductStaticHtml(p, { isEn, imgAbs, faqs }) {
   const copy = isEn ? PRODUCT_COPY[p.slug] : null;
   const name = copy?.name || p.name;
   const size = copy?.size || p.size || '';
@@ -116,6 +165,62 @@ function renderProductStaticHtml(p, { isEn, imgAbs }) {
   const fullName = `${name}${size ? ' - ' + size : ''}`;
   const priceText = `${Math.round(Number(p.price) || 0)} ${isEn ? 'EGP' : 'ج.م'}`;
   const imgRel = imgAbs.replace(SITE, '');
+  const ind = PRODUCT_INDICATIONS[p.slug];
+  const details = PRODUCT_DETAILS[p.slug];
+
+  const skinTypesHtml = isEn
+    ? copy?.concerns
+      ? `<div class="pd-section"><h2>Suitable Skin Types &amp; Concerns</h2><p>${escapeHtml(copy.concerns)}</p></div>`
+      : ''
+    : ind?.tags?.length
+      ? `<div class="pd-section"><h2>مناسب للبشرة والحالات التجميلية</h2><ul class="pd-features pd-indication-tags">${ind.tags
+          .map((t) => `<li>${escapeHtml(t)}</li>`)
+          .join('')}</ul></div>`
+      : '';
+
+  const ingredientsHtml = !isEn && details?.activeIngredients?.length
+    ? `<div class="pd-section"><h2>المكونات الفعالة</h2><ul>${details.activeIngredients
+        .map((a) => `<li><strong>${escapeHtml(a.name)}:</strong> ${escapeHtml(a.benefit)}</li>`)
+        .join('')}</ul></div>`
+    : ings
+      ? `<div class="pd-section"><h2>${isEn ? 'Key Ingredients' : 'المكونات الفعالة'}</h2><p>${escapeHtml(ings)}</p></div>`
+      : '';
+
+  const directionsHtml = !isEn && details?.howToUse
+    ? `<div class="pd-section"><h2>طريقة الاستعمال</h2><p>${escapeHtml(details.howToUse.frequency)}</p><ol>${(
+        details.howToUse.steps || []
+      )
+        .map((s) => `<li>${escapeHtml(s)}</li>`)
+        .join('')}</ol></div>`
+    : '';
+
+  const precautionsHtml = `<div class="pd-section"><h2>${isEn ? 'Precautions &amp; Cosmetic Notice' : 'الاحتياطات والتنويه التجميلي'}</h2><p>${
+    isEn
+      ? 'For external cosmetic use only. Perform a patch test on a small skin area for 24–48 hours before regular use. Do not apply to broken or actively irritated skin. Discontinue use and consult a dermatologist if irritation occurs.'
+      : 'للاستخدام التجميلي الخارجي فقط. يُنصح باختبار الحساسية على مساحة صغيرة من الجلد لمدة 24–48 ساعة قبل الاستخدام المنتظم، وعدم وضعه على جلد متهيج أو مجروح. توقفي عن الاستخدام واستشيري الطبيب عند حدوث تهيج.'
+  }</p></div>`;
+
+  const faqsHtml = faqs?.length
+    ? `<div class="pd-section"><h2>${isEn ? 'Frequently Asked Questions' : 'الأسئلة الشائعة'}</h2>${faqs
+        .map((f) => `<div style="margin-bottom:10px"><h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p></div>`)
+        .join('')}</div>`
+    : '';
+
+  const comboLinks = (ind?.combo || [])
+    .filter((s) => s !== 'anti-scar-gel')
+    .map(
+      (s) =>
+        `<a href="${isEn ? '/en/product/' : '/product/'}${encodeURIComponent(s)}">${escapeHtml(
+          isEn ? PRODUCT_COPY[s]?.name || s : PRODUCT_NAMES[s] || s
+        )}</a>`
+    );
+
+  const internalLinksHtml = `<div class="pd-section"><h2>${isEn ? 'Explore More' : 'روابط ذات صلة'}</h2><p>${[
+    `<a href="${isEn ? '/en/category.html' : '/category.html'}">${isEn ? 'All Products &amp; Bundles' : 'جميع المنتجات والروتينات'}</a>`,
+    `<a href="${isEn ? '/en/guide.html' : '/guide.html'}">${isEn ? 'Skincare Guide' : 'دليل العناية بالبشرة'}</a>`,
+    `<a href="${isEn ? '/en/ingredients.html' : '/ingredients.html'}">${isEn ? 'Ingredients Guide' : 'دليل المكونات'}</a>`,
+    ...comboLinks,
+  ].join(' · ')}</p></div>`;
 
   return `
     <div class="pd-page-layout">
@@ -131,7 +236,12 @@ function renderProductStaticHtml(p, { isEn, imgAbs }) {
           </div>
         </div>
         <p class="pd-desc">${escapeHtml(desc)}</p>
-        ${ings ? `<div class="pd-section"><h2>${isEn ? 'Key Ingredients' : 'المكونات الفعالة'}</h2><p>${escapeHtml(ings)}</p></div>` : ''}
+        ${skinTypesHtml}
+        ${ingredientsHtml}
+        ${directionsHtml}
+        ${precautionsHtml}
+        ${faqsHtml}
+        ${internalLinksHtml}
         <p class="pd-indication-note">${
           isEn
             ? 'Cosmetic skincare use only. Does not replace medical consultation.'
@@ -255,6 +365,7 @@ async function main() {
         };
       }
 
+      const faqs = buildProductFaqs(p, { isEn, fullName });
       const jsonLd = {
         '@context': 'https://schema.org',
         '@graph': [
@@ -267,6 +378,18 @@ async function main() {
               { '@type': 'ListItem', position: 3, name: fullName, item: canonical },
             ],
           },
+          ...(faqs.length
+            ? [
+                {
+                  '@type': 'FAQPage',
+                  mainEntity: faqs.map((f) => ({
+                    '@type': 'Question',
+                    name: f.q,
+                    acceptedAnswer: { '@type': 'Answer', text: f.a },
+                  })),
+                },
+              ]
+            : []),
         ],
       };
 
@@ -291,7 +414,7 @@ async function main() {
 
       html = html.replace(
         /<div id="pdRoot">[\s\S]*?<\/div>\s*(?=<div class="pd-bottom-bar"|<script)/,
-        `<div id="pdRoot">${renderProductStaticHtml(p, { isEn, imgAbs })}\n</div>\n`
+        `<div id="pdRoot">${renderProductStaticHtml(p, { isEn, imgAbs, faqs })}\n</div>\n`
       );
 
       const outDir = isEn

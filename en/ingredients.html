@@ -54,7 +54,7 @@
 </div>
 
 <div id="ingRoot" class="ing-page">
-      <h1 class="ing-name">دليل Ingredients الفعالة — Montaña Naturals</h1>
+      <h1 class="ing-name">Active Ingredients Guide — Montaña Naturals</h1>
       <p class="ing-desc">تعرفي على Ingredients التجميلية الفعالة المستخدمة في مستحضرات Montaña Naturals.</p>
       <div class="pd-divider"></div>
       
@@ -233,7 +233,7 @@ function render(ing, usedIn) {
       const [allIngs, allProducts] = await Promise.all([ingredientsApi.list(), productsApi.list()]);
       if (allIngs && allIngs.length) {
         root.innerHTML = `
-          <h1 class="ing-name">${isEn ? 'Active Ingredients Guide' : 'دليل Ingredients الفعالة — Montaña Naturals'}</h1>
+          <h1 class="ing-name">${isEn ? 'Active Ingredients Guide' : 'Active Ingredients Guide — Montaña Naturals'}</h1>
           <p class="ing-desc">${isEn ? 'Key cosmetic ingredients used across Montaña Naturals skincare formulas.' : 'تعرفي على Ingredients التجميلية الفعالة المستخدمة في مستحضرات Montaña Naturals.'}</p>
           <div class="pd-divider"></div>
           ${allIngs.map(ing => `

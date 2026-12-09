@@ -22,6 +22,7 @@ const TARGETS = [
   { file: 'ingredients.html', canonical: `${SITE}/ingredients.html` },
   { file: 'en/ingredients.html', canonical: `${SITE}/en/ingredients.html` },
   { file: 'guide.html', canonical: `${SITE}/guide.html` },
+  { file: 'en/guide.html', canonical: `${SITE}/en/guide.html` },
   // 5 core products (AR + EN)
   ...['whitening-cream', 'hand-body-lotion', 'whitening-cleanser', 'acne-facial-cleanser', 'post-laser-cream'].flatMap((slug) => [
     { file: `product/${slug}/index.html`, canonical: `${SITE}/product/${slug}` },

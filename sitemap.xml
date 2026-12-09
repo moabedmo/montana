@@ -122,6 +122,15 @@
   </url>
   <url>
     <loc>https://www.montana.com.eg/guide.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/guide.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/guide.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.montana.com.eg/en/guide.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.montana.com.eg/guide.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.montana.com.eg/en/guide.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

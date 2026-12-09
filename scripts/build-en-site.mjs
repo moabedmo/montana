@@ -208,6 +208,10 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
       desc: 'Active cosmetic ingredients in Montaña Naturals formulas: Alpha Arbutin, Licorice Extract, Niacinamide, Salicylic Acid, and Panthenol.',
       ldName: 'Active Ingredients Guide — Montaña Naturals',
     },
+    'guide.html': {
+      desc: 'Practical skincare guide by Montaña Naturals covering sensitive skin, common ingredients, post-laser care, brightening safety, and daily routines.',
+      ldName: 'Skincare Care Guide Egypt — Montaña Naturals',
+    },
   };
   if (EN_PAGE_META[name]) {
     const m = EN_PAGE_META[name];
@@ -215,6 +219,11 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
     html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${m.desc}">`);
     html = html.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${titleEn}">`);
     html = html.replace(/"name": "[^"]+"/, `"name": "${m.ldName}"`);
+    if (name === 'guide.html') {
+      html = html.replace(/"mainEntityOfPage": "https:\/\/www\.montana\.com\.eg\/guide\.html"/, '"mainEntityOfPage": "https://www.montana.com.eg/en/guide.html"');
+      html = html.replace(/"inLanguage": "ar-EG"/, '"inLanguage": "en-US"');
+      html = html.replace(/"headline": "[^"]+"/, '"headline": "Skincare Guide in Egypt: Safe Brightening, Post-Laser Care, and Daily Routines"');
+    }
   }
   html = injectEnScripts(html);
   if (!html.includes('seo.js')) {
@@ -249,6 +258,7 @@ buildPage('terms.html', 'Montana | Terms');
 buildPage('wishlist.html', 'Montana | Wishlist', 'mnt-shop mnt-en');
 buildPage('order-confirmation.html', 'Montana | Order confirmed');
 buildPage('ingredients.html', 'Montana | Ingredients');
+buildPage('guide.html', 'Montana | Skincare Guide');
 
 const enFiles = fs.readdirSync(EN_DIR).filter((f) => f.endsWith('.html'));
 let warnings = 0;
