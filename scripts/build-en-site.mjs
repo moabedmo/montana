@@ -188,7 +188,7 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
   );
   const EN_PAGE_META = {
     'about.html': {
-      desc: 'Discover Montaña Naturals — Egyptian cosmetic skincare brand with nationwide 24–48h delivery and Cash on Delivery.',
+      desc: 'Discover Montaña Naturals — Egyptian cosmetic skincare brand with nationwide 3–4 days delivery and Cash on Delivery.',
       h2: 'About Us',
       ldName: 'About Us — Montaña Naturals',
     },
@@ -197,7 +197,7 @@ function buildPage(name, titleEn, bodyClass = 'mnt-en') {
       ldName: 'Contact Us — Montaña Naturals',
     },
     'faq.html': {
-      desc: 'Answers to frequently asked questions about 24–48h shipping, Cash on Delivery, 14-day returns, and product usage — Montaña Naturals.',
+      desc: 'Answers to frequently asked questions about 3–4 days shipping, Cash on Delivery, 14-day returns, and product usage — Montaña Naturals.',
       ldName: 'Frequently Asked Questions — Montaña Naturals',
     },
     'returns.html': {

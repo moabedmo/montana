@@ -168,7 +168,7 @@ function renderBundleStaticHtml(resolved) {
           <button type="button" class="bl-cta" ${inStock ? '' : 'disabled'}>${
             inStock ? 'اطلبي دلوقتي — الدفع عند الاستلام' : 'نفذت الكمية حالياً'
           }</button>
-          <p class="bl-trust">شحن مجاني لكل المحافظات · توصيل 24-48 ساعة</p>
+          <p class="bl-trust">شحن مجاني لكل المحافظات · توصيل 3–4 أيام</p>
         </div>
       </section>
       <section class="bl-section">

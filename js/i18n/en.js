@@ -67,7 +67,7 @@ export const UI_STRINGS = {
   },
 
   features: {
-    fastShipping: { title: 'Fast delivery', desc: '24–48 hour shipping' },
+    fastShipping: { title: 'Fast delivery', desc: '3–4 day shipping' },
     authentic: { title: 'Authentic products', desc: '100% genuine guarantee' },
     easyReturns: { title: 'Easy returns', desc: 'Within 14 days' },
     securePay: { title: 'Secure checkout', desc: 'Multiple payment options' },
@@ -326,7 +326,7 @@ export const UI_STRINGS = {
       },
       {
         title: 'Fast delivery',
-        desc: 'We deliver across Egypt within 24–48 hours.',
+        desc: 'We deliver across Egypt within 3–4 days.',
       },
       {
         title: 'Premium support',
@@ -428,7 +428,7 @@ export const UI_STRINGS = {
     paymentMethod: 'Payment method',
     deliveryMethod: 'Delivery method',
     deliveryExpress: 'Express delivery (24 hours)',
-    deliveryStandard: 'Standard delivery (2–3 days)',
+    deliveryStandard: 'Standard delivery (3–4 days)',
     total: 'Total',
     products: 'Products ({count})',
     qty: 'Qty: {n}',

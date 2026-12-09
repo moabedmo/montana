@@ -138,8 +138,8 @@ for (const f of ['llms.txt', 'llms-full.txt']) {
 
 // GA4 check
 const gaCfg = fs.readFileSync(path.join(ROOT, 'js/analytics-config.js'), 'utf8');
-if (!/MONTANA_GA_ID\s*=\s*window\.MONTANA_GA_ID\s*\|\|\s*''/.test(gaCfg)) {
-  fail('js/analytics-config.js unexpected GA ID configuration');
+if (!/MONTANA_GA_ID\s*=\s*window\.MONTANA_GA_ID\s*\|\|\s*'G-789RKX3R49'/.test(gaCfg)) {
+  fail('js/analytics-config.js missing configured GA4 ID G-789RKX3R49');
 }
 
 if (failures > 0) {
