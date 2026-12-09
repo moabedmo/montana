@@ -1993,6 +1993,92 @@ module.exports = async (req, res) => {
     }
   }
 
+  if (req.query?.telegram === 'bosta-audit') {
+    try {
+      const { bostaFetch, terminateDelivery } = require('../lib/bosta');
+      const apply = req.query?.apply === '1';
+      const sbUrl = process.env.SUPABASE_URL || 'https://ikryeyqrithikabwidov.supabase.co';
+      const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE;
+      if (!sbKey) return res.json({ ok: false, error: 'no_service_role' });
+
+      const [ordRes, bostaRes] = await Promise.all([
+        fetch(`${sbUrl}/rest/v1/orders?select=id,order_number,customer_name,status,bosta_delivery_id,bosta_tracking_number,created_at&order=created_at.desc&limit=10`, {
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
+        }),
+        bostaFetch('/deliveries?perPage=50'),
+      ]);
+      const last10Orders = await ordRes.json();
+      const deliveries = bostaRes?.data?.deliveries || bostaRes?.deliveries || [];
+
+      const confirmedDeliveryIds = new Set();
+      const confirmedRefs = new Set();
+      for (const o of (Array.isArray(last10Orders) ? last10Orders : [])) {
+        if (['confirmed', 'preparing', 'shipped', 'delivered'].includes(o.status)) {
+          if (o.bosta_delivery_id) confirmedDeliveryIds.add(String(o.bosta_delivery_id));
+          if (o.order_number) confirmedRefs.add(String(o.order_number));
+        }
+      }
+
+      const keep = [];
+      const toRemove = [];
+      const alreadyDone = [];
+      for (const d of deliveries) {
+        const id = String(d._id || d.id || '');
+        const tracking = String(d.trackingNumber || '');
+        const ref = String(d.businessReference || '');
+        const stateCode = Number(d.state?.code ?? 0);
+        const stateVal = String(d.state?.value || '');
+        const receiver = d.receiver?.fullName || d.receiver?.firstName || '';
+
+        const isConfirmedInLast10 = confirmedDeliveryIds.has(id) || (ref && confirmedRefs.has(ref));
+        if (stateCode >= 20) {
+          alreadyDone.push({ id, tracking, ref, receiver, stateCode, stateVal });
+        } else if (isConfirmedInLast10) {
+          keep.push({ id, tracking, ref, receiver, stateCode, stateVal });
+        } else {
+          toRemove.push({ id, tracking, ref, receiver, stateCode, stateVal });
+        }
+      }
+
+      const removed = [];
+      if (apply) {
+        for (const item of toRemove) {
+          try {
+            await terminateDelivery(item.id);
+            removed.push({ ...item, ok: true });
+            await fetch(`${sbUrl}/rest/v1/orders?bosta_delivery_id=eq.${encodeURIComponent(item.id)}`, {
+              method: 'PATCH',
+              headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ bosta_delivery_id: null, bosta_tracking_number: null }),
+            }).catch(() => {});
+          } catch (e) {
+            removed.push({ ...item, ok: false, error: e.message });
+          }
+        }
+      }
+
+      return res.json({
+        ok: true,
+        apply,
+        last10Orders: (Array.isArray(last10Orders) ? last10Orders : []).map(o => ({
+          order_number: o.order_number,
+          name: o.customer_name,
+          status: o.status,
+          tracking: o.bosta_tracking_number || null,
+        })),
+        bostaTotal: deliveries.length,
+        keepCount: keep.length,
+        keep,
+        toRemoveCount: toRemove.length,
+        toRemove,
+        alreadyDoneCount: alreadyDone.length,
+        removed: apply ? removed : undefined,
+      });
+    } catch (e) {
+      return res.json({ ok: false, error: e.message });
+    }
+  }
+
   if (req.query?.telegram === 'ig-check') {
     const tok = process.env.MESSENGER_PAGE_TOKEN || process.env.INSTAGRAM_PAGE_TOKEN;
     if (!tok) return res.json({ ok: false, error: 'no_page_token' });
