@@ -679,59 +679,22 @@
         gap: 28px;
       }
       .lux-routine-visual {
-        background:
-          radial-gradient(circle at 50% 42%, rgba(216, 181, 89, 0.14) 0%, transparent 55%),
-          linear-gradient(135deg, #FAF6F0 0%, #EFE6F5 100%);
-        padding: 28px 20px 22px;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        gap: 14px;
-        min-height: 236px;
+        background: #FAF6F0;
+        padding: 0;
+        aspect-ratio: 16 / 9;
         border-bottom: 1px solid rgba(146, 117, 164, 0.14);
         position: relative;
         overflow: hidden;
       }
-      .lux-routine-visual::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 28px;
-        background: linear-gradient(180deg, #EFEAE2 0%, #E3DBD0 100%);
-        border-top: 1px solid rgba(255, 255, 255, 0.85);
-        z-index: 0;
-      }
       .lux-routine-visual img {
-        height: 192px;
-        width: auto;
-        max-width: 42%;
-        object-fit: contain;
-        position: relative;
-        z-index: 1;
-        filter: drop-shadow(0 14px 16px rgba(45, 31, 53, 0.24));
-        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .lux-routine-card:hover .lux-routine-visual img {
-        transform: translateY(-6px) scale(1.03);
-      }
-      .lux-routine-plus {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        background: #FFFFFF;
-        border: 1.5px solid rgba(216, 181, 89, 0.65);
-        box-shadow: 0 4px 12px rgba(45, 31, 53, 0.10);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        font-weight: 900;
-        color: #6B4E7E;
-        margin-bottom: 72px;
-        position: relative;
-        z-index: 1;
+        transform: scale(1.03);
       }
       .lux-save-badge {
         position: absolute;
@@ -1776,9 +1739,7 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 69 EGP</span>
-                    <img src="../images/p5-cut.webp" width="512" height="512" alt="Post-laser cream" loading="lazy" decoding="async">
-                    <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/bundle-post-laser.webp" width="720" height="405" alt="Post-Laser Care Duo" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Post-Laser Care Duo</h3>
@@ -1822,9 +1783,7 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 29 EGP</span>
-                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
-                    <span class="lux-routine-plus">+</span>
-                    <img src="../images/p4-cut.webp" width="512" height="512" alt="Hand & Body Lotion" loading="lazy" decoding="async">
+                    <img src="../images/bundle-body.webp" width="720" height="405" alt="Body Brightening & Smoothness Duo" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Body Brightening & Smoothness Duo</h3>
@@ -1868,9 +1827,7 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 49 EGP</span>
-                    <img src="../images/p2-cut.webp" width="512" height="512" alt="Cleanser Daily Whitening" loading="lazy" decoding="async">
-                    <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/bundle-face.webp" width="720" height="405" alt="Face Brightening & Dark Spots Duo" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Face Brightening & Dark Spots Duo</h3>
@@ -1914,9 +1871,7 @@
                 </div>
                 <div class="lux-routine-visual">
                     <span class="lux-save-badge">Save 49 EGP</span>
-                    <img src="../images/p1-cut.webp" width="512" height="512" alt="Acne Facial Cleanser" loading="lazy" decoding="async">
-                    <span class="lux-routine-plus">+</span>
-                    <img src="../images/p3-cut.webp" width="512" height="512" alt="Concentrated Whitening Cream" loading="lazy" decoding="async">
+                    <img src="../images/bundle-acne.webp" width="720" height="405" alt="Acne & Post-Acne Marks Duo" loading="lazy" decoding="async">
                 </div>
                 <div class="lux-routine-body">
                     <h3 class="lux-routine-title">Acne & Post-Acne Marks Duo</h3>
