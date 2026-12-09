@@ -679,32 +679,59 @@
         gap: 28px;
       }
       .lux-routine-visual {
-        background: radial-gradient(circle at 50% 60%, rgba(146, 117, 164, 0.16) 0%, #F7F4FA 65%, #FFFFFF 100%);
-        padding: 26px 20px 18px;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(216, 181, 89, 0.14) 0%, transparent 55%),
+          linear-gradient(135deg, #FAF6F0 0%, #EFE6F5 100%);
+        padding: 28px 20px 22px;
         display: flex;
         align-items: flex-end;
         justify-content: center;
-        gap: 16px;
-        min-height: 220px;
-        border-bottom: 1px solid rgba(146, 117, 164, 0.12);
+        gap: 14px;
+        min-height: 236px;
+        border-bottom: 1px solid rgba(146, 117, 164, 0.14);
         position: relative;
+        overflow: hidden;
+      }
+      .lux-routine-visual::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 28px;
+        background: linear-gradient(180deg, #EFEAE2 0%, #E3DBD0 100%);
+        border-top: 1px solid rgba(255, 255, 255, 0.85);
+        z-index: 0;
       }
       .lux-routine-visual img {
-        height: 178px;
+        height: 192px;
         width: auto;
-        max-width: 44%;
+        max-width: 42%;
         object-fit: contain;
-        filter: drop-shadow(0 14px 20px rgba(61, 44, 78, 0.22));
-        transition: transform 0.3s ease;
+        position: relative;
+        z-index: 1;
+        filter: drop-shadow(0 14px 16px rgba(45, 31, 53, 0.24));
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .lux-routine-card:hover .lux-routine-visual img {
-        transform: translateY(-5px) scale(1.03);
+        transform: translateY(-6px) scale(1.03);
       }
       .lux-routine-plus {
-        font-size: 26px;
-        font-weight: 800;
-        color: #9275A4;
-        margin-bottom: 66px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 1.5px solid rgba(216, 181, 89, 0.65);
+        box-shadow: 0 4px 12px rgba(45, 31, 53, 0.10);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 900;
+        color: #6B4E7E;
+        margin-bottom: 72px;
+        position: relative;
+        z-index: 1;
       }
       .lux-save-badge {
         position: absolute;
