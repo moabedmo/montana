@@ -476,7 +476,7 @@ export const PRODUCT_COPY = {
     shortName: 'Brightening Cleanser',
     tagline: 'Daily radiance with instant tone refinement',
     description:
-      'A face, body, and intimate-area cleanser for dark spots, uneven tone, dullness, hyperpigmentation, and post-acne marks. Restores your natural luminosity with every wash.',
+      'A face, body, and external sensitive-area cleanser for dark spots, uneven tone, dullness, hyperpigmentation, and post-acne marks. Restores your natural luminosity with every wash.',
     skinType: 'All skin types',
     ingredients:
       'Licorice Extract, Niacinamide, Salicylic Acid, Zinc PCA, Vitamin C, Tea Tree Oil, Wheat Germ Oil, Almond Oil',
