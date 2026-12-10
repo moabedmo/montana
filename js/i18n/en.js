@@ -398,6 +398,7 @@ export const UI_STRINGS = {
     emptyCart: 'Your bag is empty',
     browseProducts: 'Browse products',
     fillRequired: 'Please complete name, phone, address, city, and governorate',
+    invalidPhone: 'Please enter a valid Egyptian mobile number (11 digits starting with 01)',
     uploadProof: 'Please upload a transfer receipt',
     productUnavailable: 'Product "{name}" is no longer available',
     stockInsufficient: 'Insufficient stock for "{name}" (available: {stock})',

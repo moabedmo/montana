@@ -61,6 +61,7 @@ const AR = {
   emptyCart: 'السلة فارغة حاليًا',
   browseProducts: 'تصفّح المنتجات',
   fillRequired: 'من فضلك أكمل الاسم والهاتف والعنوان والمدينة والمحافظة',
+  invalidPhone: 'من فضلك أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)',
   uploadProof: 'من فضلك ارفع صورة إيصال التحويل',
   productUnavailable: 'المنتج "{name}" لم يعد متاحاً',
   stockInsufficient: 'الكمية المتوفرة من "{name}" غير كافية (المتوفر: {stock})',

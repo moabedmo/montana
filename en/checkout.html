@@ -910,6 +910,10 @@ document.getElementById('confirmBtn').addEventListener('click', async () => {
         showErr(S.fillRequired);
         return;
     }
+    if (!looksLikeEgMobile(phone)) {
+        showErr(S.invalidPhone || 'من فضلك أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)');
+        return;
+    }
 
     const paymentEl = document.querySelector('.ck-payment-option.selected');
     const paymentMethod = paymentEl ? paymentEl.dataset.method : 'cod';
@@ -927,7 +931,8 @@ document.getElementById('confirmBtn').addEventListener('click', async () => {
     btn.disabled = true;
     btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${S.confirming}`;
 
-    const confUrl = '/order-confirmation.html';
+    const isEn = window.location.pathname.startsWith('/en/');
+    const confUrl = isEn ? '/en/order-confirmation.html' : '/order-confirmation.html';
 
     const goThankYou = (result) => {
         try {
@@ -1023,9 +1028,11 @@ document.getElementById('confirmBtn').addEventListener('click', async () => {
             });
         }
 
-        fetch('/api/send-telegram', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+        await Promise.race([
+            fetch('/api/send-telegram', {
+                method: 'POST',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 order_number: result.order.order_number,
                 order_id: result.order.id,
@@ -1055,7 +1062,9 @@ document.getElementById('confirmBtn').addEventListener('click', async () => {
                 fbp: (document.cookie.match(/(?:^|; )_fbp=([^;]*)/) || [])[1] || undefined,
                 fbc: (document.cookie.match(/(?:^|; )_fbc=([^;]*)/) || [])[1] || undefined,
             })
-        }).catch(() => {});
+            }).catch(() => {}),
+            new Promise((r) => setTimeout(r, 1500))
+        ]);
 
         if (paymentMethod === 'card') {
             const payRes = await fetch('/api/paymob-create', {
