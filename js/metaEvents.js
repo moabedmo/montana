@@ -297,6 +297,11 @@
     window.__montanaMetaOnce = window.__montanaMetaOnce || {};
     if (window.__montanaMetaOnce[memKey]) return Promise.resolve(null);
     window.__montanaMetaOnce[memKey] = true;
+    window.MontanaGA?.track?.('view_item', {
+      currency: customData?.currency || 'EGP',
+      value: Number(customData?.value) || 0,
+      items: [{ item_id: String(id), item_name: customData?.content_name || String(id), price: Number(customData?.value) || 0 }],
+    });
     return trackEvent(STANDARD.ViewContent, customData);
   }
 
@@ -311,6 +316,11 @@
     } catch (_) {
       eid = newEventId();
     }
+    window.MontanaGA?.track?.('begin_checkout', {
+      currency: customData?.currency || 'EGP',
+      value: Number(customData?.value) || 0,
+      items: (customData?.content_ids || []).map((cid) => ({ item_id: String(cid) })),
+    });
     return trackEvent(STANDARD.InitiateCheckout, customData || {}, userData, eid);
   }
 
@@ -381,6 +391,19 @@
     // Persist customer identifiers for returning visitors
     persistCustomerIdentifiers({ phone: phone, name: order.customer_name || order.name, city: city });
 
+    window.MontanaGA?.track?.('purchase', {
+      transaction_id: String(order.order_number || orderId),
+      currency: 'EGP',
+      value: realTotal,
+      shipping: Number(order.shipping_cost || order.shipping || 0) || 0,
+      items: lineItems.map((it) => ({
+        item_id: String(it.product_slug || it.slug || it.product_id || it.id || ''),
+        item_name: it.product_name || it.name || '',
+        price: Number(it.price || it.unit_price || 0) || 0,
+        quantity: Number(it.qty || it.quantity || 1) || 1,
+      })),
+    });
+
     return trackEvent(
       STANDARD.Purchase,
       {
@@ -420,6 +443,11 @@
       if (!product) return Promise.resolve(null);
       const q = Math.max(1, Number(qty) || 1);
       const price = Number(product.price) || 0;
+      window.MontanaGA?.track?.('add_to_cart', {
+        currency: 'EGP',
+        value: price * q,
+        items: [{ item_id: String(product.slug || product.id), item_name: product.name || '', price: price, quantity: q }],
+      });
       return trackEvent(STANDARD.AddToCart, {
         content_ids: [String(product.id)],
         content_name: product.name,
@@ -433,6 +461,11 @@
       if (!payload) return Promise.resolve(null);
       const ids = (payload.content_ids || []).map(String).filter(Boolean);
       if (!ids.length) return Promise.resolve(null);
+      window.MontanaGA?.track?.('add_to_cart', {
+        currency: payload.currency || 'EGP',
+        value: Number(payload.value) || 0,
+        items: ids.map((id) => ({ item_id: id, item_name: payload.content_name || 'Bundle', quantity: 1 })),
+      });
       return trackEvent(STANDARD.AddToCart, {
         content_ids: ids,
         content_name: payload.content_name || 'Bundle',

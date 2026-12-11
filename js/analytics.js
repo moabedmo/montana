@@ -11,6 +11,16 @@
   gtag('js', new Date());
   gtag('config', id, { anonymize_ip: true, send_page_view: true });
 
+  window.MontanaGA = {
+    track(eventName, params) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, params || {});
+        }
+      } catch (_) {}
+    },
+  };
+
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
