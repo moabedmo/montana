@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+  <channel>
+    <title>Montaña Naturals — Official Product Feed</title>
+    <link>https://www.montana.com.eg/</link>
+    <description>Egyptian cosmetic skincare products by Montaña Naturals</description>
+
+    <item>
+      <g:id>whitening-cream</g:id>
+      <g:title>Montaña Whitening Cream 50ml — كريم التفتيح المركز من مونتانيا</g:title>
+      <g:description>كريم التفتيح المركز للوجه والمناطق الحساسة وتوحيد لون البشرة (50 مل). غني بألفا أربوتين ومستخلص العرقسوس والنياسيناميد وفيتامين C وE. للاستعمال التجميلي الخارجي فقط.</g:description>
+      <g:link>https://www.montana.com.eg/product/whitening-cream</g:link>
+      <g:image_link>https://www.montana.com.eg/images/p3-premium.webp</g:image_link>
+      <g:condition>new</g:condition>
+      <g:availability>in_stock</g:availability>
+      <g:price>249.00 EGP</g:price>
+      <g:brand>Montaña Naturals</g:brand>
+      <g:gtin>06225001193931</g:gtin>
+      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category>
+    </item>
+
+    <item>
+      <g:id>whitening-cleanser</g:id>
+      <g:title>Montaña Whitening Cleanser 200ml — غسول التفتيح اليومي من مونتانيا</g:title>
+      <g:description>غسول التفتيح اليومي للوجه والجسم والمناطق الحساسة (200 مل)، غني بمستخلص العرقسوس والنياسيناميد وفيتامين C وحمض الساليسيليك لتنظيف لطيف وإشراقة متجانسة. للاستعمال التجميلي الخارجي فقط.</g:description>
+      <g:link>https://www.montana.com.eg/product/whitening-cleanser</g:link>
+      <g:image_link>https://www.montana.com.eg/images/p2-premium.webp</g:image_link>
+      <g:condition>new</g:condition>
+      <g:availability>in_stock</g:availability>
+      <g:price>299.00 EGP</g:price>
+      <g:brand>Montaña Naturals</g:brand>
+      <g:gtin>06225001193924</g:gtin>
+      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category>
+    </item>
+
+    <item>
+      <g:id>acne-facial-cleanser</g:id>
+      <g:title>Montaña Acne Facial Cleanser 200ml — غسول حب الشباب للوجه من مونتانيا</g:title>
+      <g:description>غسول كريمي للبشرة الدهنية والمختلطة (200 مل) بحمض الساليسيليك وزنك PCA والنياسيناميد وزيت الأرجان والجوجوبا لتنقية المسام والتحكم في الدهون دون جفاف. للاستعمال التجميلي الخارجي فقط.</g:description>
+      <g:link>https://www.montana.com.eg/product/acne-facial-cleanser</g:link>
+      <g:image_link>https://www.montana.com.eg/images/p1-premium.webp</g:image_link>
+      <g:condition>new</g:condition>
+      <g:availability>in_stock</g:availability>
+      <g:price>329.00 EGP</g:price>
+      <g:brand>Montaña Naturals</g:brand>
+      <g:gtin>06225001193917</g:gtin>
+      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category>
+    </item>
+
+    <item>
+      <g:id>hand-body-lotion</g:id>
+      <g:title>Montaña Hand &amp; Body Lotion 50ml — لوشن اليدين والجسم من مونتانيا</g:title>
+      <g:description>لوشن اليدين والجسم لترطيب عميق غير دهني يدوم حتى 72 ساعة (50 مل)، غني بزبدة الشيا والكاكاو وزيت الجوجوبا واللوز والزيتون وفيتامين E. للاستعمال التجميلي الخارجي فقط.</g:description>
+      <g:link>https://www.montana.com.eg/product/hand-body-lotion</g:link>
+      <g:image_link>https://www.montana.com.eg/images/p4-premium.webp</g:image_link>
+      <g:condition>new</g:condition>
+      <g:availability>in_stock</g:availability>
+      <g:price>229.00 EGP</g:price>
+      <g:brand>Montaña Naturals</g:brand>
+      <g:identifier_exists>false</g:identifier_exists>
+      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category>
+    </item>
+
+    <item>
+      <g:id>post-laser-cream</g:id>
+      <g:title>Montaña Post-Laser Cream 50ml — كريم العناية بعد الليزر من مونتانيا</g:title>
+      <g:description>كريم العناية بعد جلسات الليزر وإزالة الشعر (50 مل) بزيت السمسم وبانثينول B5 والألوفيرا والألانتوين والشاي الأخضر لتهدئة الاحمرار والتهيّج ودعم حاجز البشرة. للاستعمال التجميلي الخارجي فقط.</g:description>
+      <g:link>https://www.montana.com.eg/product/post-laser-cream</g:link>
+      <g:image_link>https://www.montana.com.eg/images/p5-premium.webp</g:image_link>
+      <g:condition>new</g:condition>
+      <g:availability>in_stock</g:availability>
+      <g:price>369.00 EGP</g:price>
+      <g:brand>Montaña Naturals</g:brand>
+      <g:gtin>06225001193955</g:gtin>
+      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category>
+    </item>
+  </channel>
+</rss>
