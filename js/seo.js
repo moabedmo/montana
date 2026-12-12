@@ -309,7 +309,7 @@
           telephone: '+201210021115',
           sameAs: [
             'https://www.facebook.com/montana.com.eg/',
-            'https://www.instagram.com/montana.com.eg'
+            'https://www.instagram.com/montana.cosmetics/'
           ],
         },
         {
