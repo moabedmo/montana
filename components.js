@@ -203,10 +203,10 @@
                     </div>
                     <p>${F.tagline}</p>
                     <div class="social-links">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-tiktok"></i></a>
-                        <a href="#"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://www.facebook.com/montana.com.eg/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/montana.cosmetics/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://www.tiktok.com/@montana.cosmetics" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+                        <a href="https://wa.me/201210021115" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                     </div>
                 </div>
                 <div class="footer-col">
@@ -226,9 +226,9 @@
                 <div class="footer-col">
                     <h3>${F.contactUs}</h3>
                     <div class="contact-info">
-                        <p><i class="fas fa-phone"></i> 01234567890</p>
-                        <p><i class="fas fa-envelope"></i> info@montana.com</p>
-                        <p><i class="fas fa-map-marker-alt"></i> ${IS_EN ? 'Cairo, Egypt' : 'القاهرة، مصر'}</p>
+                        <p><i class="fas fa-phone"></i> 01210021115</p>
+                        <p><i class="fas fa-envelope"></i> info@montana.com.eg</p>
+                        <p><i class="fas fa-map-marker-alt"></i> ${IS_EN ? '6th of October, Giza, Egypt' : '6 أكتوبر، الجيزة، مصر'}</p>
                         <p><i class="fas fa-clock"></i> ${F.hours}</p>
                     </div>
                 </div>

@@ -23,17 +23,17 @@
     <style>
         .pd-loading,.pd-error{padding:60px 20px;text-align:center;color:var(--text-muted)}
         .pd-bottom-bar {
-            position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+            position: fixed; bottom: 0; left: 50%; right: auto; transform: translateX(-50%); z-index: 100;
             display: flex; gap: 8px; padding: 12px 14px;
             background: rgba(255,255,255,0.98);
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border-top: 1px solid rgba(146,117,164,0.18);
             box-shadow: 0 -4px 20px rgba(45,27,61,0.08);
             padding-bottom: max(12px, env(safe-area-inset-bottom));
-            max-width: 760px; margin: 0 auto;
+            width: 100%; max-width: 760px; margin: 0;
         }
         @media (min-width: 769px) {
-            .pd-bottom-bar { max-width: 880px; border-radius: 16px 16px 0 0; }
+            .pd-bottom-bar { max-width: 880px; width: calc(100% - 32px); border-radius: 16px 16px 0 0; }
         }
         .pd-buy-now {
             flex: 1.3;
