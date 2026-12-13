@@ -144,6 +144,7 @@
     </script>
     
     <!-- Fonts (non-blocking) & LCP Hero Preload -->
+    <link rel="preload" as="image" href="../images/hero-products-mobile.webp" media="(max-width: 768px)" fetchpriority="high">
     <link rel="preload" as="image" href="../images/hero-banner-clean-640.webp" media="(min-width: 769px)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -484,16 +485,18 @@
       /* Hero Media - Authentic Montana photo */
       .lux-hero-media {
         position: relative;
+        width: 100%;
         aspect-ratio: 16 / 9;
         border-radius: var(--radius-lg);
         overflow: hidden;
         box-shadow: var(--shadow-elevated);
         border: 2px solid rgba(255, 255, 255, 0.8);
-        background: #FFFFFF;
+        background: #F4EFF7;
       }
+      .lux-hero-media picture,
       .lux-hero-media img {
         width: 100%;
-        height: auto;
+        height: 100%;
         object-fit: cover;
         display: block;
         transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1370,7 +1373,7 @@
           gap: 24px;
         }
         .lux-mobile-sticky {
-          display: block;
+          display: none;
         }
         body {
           padding-bottom: 65px;
