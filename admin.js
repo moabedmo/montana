@@ -923,17 +923,28 @@ async function deleteOrder(id, orderNumber) {
             orderRow = Array.isArray(rows) ? rows[0] : null;
         } catch {}
 
+        let bostaTerminated = false;
+        try {
+            const cRes = await fetch('/api/send-telegram?action=bosta-cancel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: id, orderNumber })
+            });
+            const cData = await cRes.json().catch(() => null);
+            if (cData?.terminated) bostaTerminated = true;
+        } catch { /* best-effort */ }
+
         await api('orders', 'DELETE', null, `?id=eq.${id}`);
 
         logAdminActivity({
             action_type: 'DELETE',
             entity_type: 'order',
             entity_ref: orderNumber,
-            summary: `تم حذف الطلب ${orderNumber} للعميل (${orderRow?.customer_name || 'بدون اسم'}) بمبلغ ${orderRow?.total || 0} ج.م`,
-            details: { order: orderRow, id }
+            summary: `تم حذف الطلب ${orderNumber} للعميل (${orderRow?.customer_name || 'بدون اسم'}) بمبلغ ${orderRow?.total || 0} ج.م${bostaTerminated ? ' (مع إلغاء شحنة بوسطة)' : ''}`,
+            details: { order: orderRow, id, bostaTerminated }
         });
 
-        toast(`تم حذف الطلب ${orderNumber}`);
+        toast(`تم حذف الطلب ${orderNumber}${bostaTerminated ? ' — وتم إلغاء الشحنة من بوسطة ✅' : ''}`);
         loadOrders();
     } catch (e) {
         toast('تعذّر حذف الطلب: ' + e.message);
