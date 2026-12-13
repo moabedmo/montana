@@ -22,7 +22,15 @@
         overscroll-behavior-y: contain;
         overflow-x: clip !important;
         max-width: 100% !important;
+        width: 100% !important;
       }
+      header, .header, .main-nav, footer, .footer, .pd-bottom-bar, .ck-app-shell, .checkout-page {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .main-nav { display: none !important; }
+      .header-inner { padding-inline: 12px !important; gap: 8px !important; flex-wrap: nowrap !important; }
+      .footer-grid { grid-template-columns: 1fr !important; gap: 20px !important; }
       a:active, button:active {
         transform: scale(0.97);
         transition: transform 0.1s ease;
