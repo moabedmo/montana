@@ -577,8 +577,9 @@
     .pd-price-current { font-size: 30px; }
 
     .pd-bottom-bar {
-        max-width: 1200px;
-        left: 50%; transform: translateX(-50%);
+        max-width: 880px;
+        width: calc(100% - 32px);
+        left: 50%; right: auto; transform: translateX(-50%);
         border-radius: 16px 16px 0 0;
         padding: 16px 40px;
     }

@@ -203,12 +203,14 @@ body {
 /* ── Promo Banner — Luxury strip ── */
 .promo-banner {
     background: linear-gradient(90deg, var(--deep-mid) 0%, var(--plum) 40%, var(--plum-mid) 70%, var(--deep-mid) 100%);
+    color: #FFFFFF !important;
     border-bottom: 1px solid rgba(216, 181, 89,.25);
     font-size: 12px;
     letter-spacing: .8px;
     text-transform: uppercase;
     position: relative;
 }
+.promo-banner span, .promo-banner p { color: #FFFFFF !important; }
 
 .promo-banner::before {
     content: '';

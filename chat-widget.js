@@ -250,6 +250,7 @@
         transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
+    body.has-sticky-bottom-bar .mchat-fab { bottom: 96px; left: 20px; }
     .mchat-fab:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 14px 40px rgba(155,108,184,0.45); }
     .mchat-fab:active { transform: scale(0.96); }
     .mchat-fab-icon, .mchat-fab-close { width: 24px; height: 24px; position: relative; z-index: 2; }
@@ -437,7 +438,7 @@
     #chatWindow .mchat-order-form-err { color: #f87171; font-size: 11px; }
 
     @media (max-width: 768px) {
-        .mchat-fab { bottom: 84px; left: 16px; width: 54px; height: 54px; }
+        .mchat-fab { bottom: 92px; left: 14px; width: 54px; height: 54px; }
         /* While the page is scrolling, shrink to a small dot so it never sits
            on top of a product card's own action button — expands back once
            scrolling settles. */
@@ -471,6 +472,9 @@
             clearTimeout(scrollTimer);
             scrollTimer = setTimeout(() => fab.classList.remove('mchat-fab--scrolling'), 500);
         }, { passive: true });
+        if (/\/(checkout|product)/i.test(window.location.pathname) || document.querySelector('.pd-bottom-bar, .ck-bottom-bar')) {
+            document.body.classList.add('has-sticky-bottom-bar');
+        }
     })();
 
     // Restore proof upload box if customer refreshed after placing order.

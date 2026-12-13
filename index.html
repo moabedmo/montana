@@ -833,7 +833,6 @@
       .lux-price-orig {
         font-size: 13px;
         color: var(--ink-muted);
-        text-decoration: line-through;
         margin-top: 4px;
       }
       .btn-add-routine {
@@ -1215,6 +1214,7 @@
       }
       .lux-footer-brand img {
         height: 38px;
+        width: auto;
         filter: brightness(0) invert(1);
         margin-bottom: 16px;
       }
@@ -1318,6 +1318,13 @@
         }
       }
 
+      @media (max-width: 1240px) {
+        .lux-consult-btn { display: none; }
+        .lux-nav-links { gap: 14px; }
+      }
+      @media (max-width: 1080px) {
+        .lux-nav-links { display: none; }
+      }
       @media (max-width: 768px) {
         .lux-nav-links { display: none; }
         .lux-consult-btn { display: none; }
@@ -1361,6 +1368,14 @@
         body {
           padding-bottom: 65px;
         }
+      }
+      @media (max-width: 480px) {
+        .lux-header-inner { gap: 8px; padding-block: 10px; }
+        .lux-logo { margin-left: 4px; }
+        .lux-logo img { height: 28px; }
+        .lux-header-actions { gap: 6px; }
+        .lux-store-pill-btn { padding: 6px 11px; font-size: 12px; }
+        .lux-action-btn { width: 34px; height: 34px; font-size: 13px; }
       }
     
       /* === FREE SHIPPING PROGRESS BAR === */
@@ -1925,7 +1940,7 @@
                 <a href="product.html?slug=whitening-cream" class="lux-prod-link" title="عرض تفاصيل كريم التفتيح">
                     <div class="lux-prod-img-box">
                         <img src="images/p3-premium.webp" width="512" height="512" alt="كريم التفتيح من مونتانيا" loading="lazy">
-                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغط للتفاصيل</span>
+                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغطي للتفاصيل</span>
                     </div>
                 </a>
                 <div class="lux-prod-stars">
@@ -1956,7 +1971,7 @@
                 <a href="product.html?slug=whitening-cleanser" class="lux-prod-link" title="عرض تفاصيل غسول التفتيح">
                     <div class="lux-prod-img-box">
                         <img src="images/p2-premium.webp" width="512" height="512" alt="غسول التفتيح من مونتانيا" loading="lazy">
-                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغط للتفاصيل</span>
+                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغطي للتفاصيل</span>
                     </div>
                 </a>
                 <div class="lux-prod-stars">
@@ -1987,7 +2002,7 @@
                 <a href="product.html?slug=acne-facial-cleanser" class="lux-prod-link" title="عرض تفاصيل غسول حب الشباب">
                     <div class="lux-prod-img-box">
                         <img src="images/p1-premium.webp" width="512" height="512" alt="غسول حب الشباب من مونتانيا" loading="lazy">
-                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغط للتفاصيل</span>
+                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغطي للتفاصيل</span>
                     </div>
                 </a>
                 <div class="lux-prod-stars">
@@ -2018,7 +2033,7 @@
                 <a href="product.html?slug=hand-body-lotion" class="lux-prod-link" title="عرض تفاصيل لوشن اليدين والجسم">
                     <div class="lux-prod-img-box">
                         <img src="images/p4-premium.webp" width="512" height="512" alt="لوشن اليدين والجسم من مونتانيا" loading="lazy">
-                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغط للتفاصيل</span>
+                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغطي للتفاصيل</span>
                     </div>
                 </a>
                 <div class="lux-prod-stars">
@@ -2048,7 +2063,7 @@
                 <a href="product.html?slug=post-laser-cream" class="lux-prod-link" title="عرض تفاصيل كريم ما بعد الليزر">
                     <div class="lux-prod-img-box">
                         <img src="images/p5-premium.webp" width="512" height="512" alt="كريم ما بعد الليزر من مونتانيا" loading="lazy">
-                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغط للتفاصيل</span>
+                        <span class="lux-details-hint"><i class="fas fa-search-plus"></i> اضغطي للتفاصيل</span>
                     </div>
                 </a>
                 <div class="lux-prod-stars">
@@ -2127,9 +2142,9 @@
         <div class="lux-proof-grid">
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="images/ba1-before.webp" width="512" height="1024" alt="قبل استخدام روتين التفتيح" loading="lazy">
+                    <img src="images/ba2-before.webp" width="512" height="1024" alt="قبل استخدام روتين التفتيح" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="images/ba1-after.webp" width="512" height="1024" alt="نتيجة تفتيح حقيقية من مونتانيا" loading="lazy">
+                        <img src="images/ba2-after.webp" width="512" height="1024" alt="نتيجة تفتيح حقيقية من مونتانيا" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2143,14 +2158,14 @@
                         <span class="lux-customer-name">مروة ع.</span>
                         <span class="lux-customer-loc">القاهرة، المعادي</span>
                     </div>
-                    <p class="lux-proof-quote">«استخدمت كريم وغسول التفتيح للاندرارم، الفرق كان واضح جداً من الأسبوع التاني، والأهم إنه خفيف ومسببش أي حساسية!»</p>
+                    <p class="lux-proof-quote">«استخدمت كريم وغسول التفتيح للبشرة والتصبغات، الفرق كان واضح جداً من الأسبوع التاني، والأهم إنه خفيف ومسببش أي حساسية!»</p>
                 </div>
             </div>
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="images/ba2-before.webp" width="512" height="1024" alt="قبل استخدام كريم ما بعد الليزر" loading="lazy">
+                    <img src="images/ba3-before.webp" width="512" height="1024" alt="قبل استخدام كريم ما بعد الليزر" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="images/ba2-after.webp" width="512" height="1024" alt="نتيجة ترميم بعد الليزر" loading="lazy">
+                        <img src="images/ba3-after.webp" width="512" height="1024" alt="نتيجة ترميم بعد الليزر" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2169,9 +2184,9 @@
             </div>
             <div class="lux-proof-card">
                 <div class="lux-ba-slider" style="--ba-pos:50%">
-                    <img src="images/ba3-before.webp" width="512" height="1024" alt="قبل استخدام غسول حب الشباب" loading="lazy">
+                    <img src="images/ba1-before.webp" width="512" height="1024" alt="قبل استخدام غسول حب الشباب" loading="lazy">
                     <div class="lux-ba-after-wrap">
-                        <img src="images/ba3-after.webp" width="512" height="1024" alt="نتيجة تنقية آثار الحبوب" loading="lazy">
+                        <img src="images/ba1-after.webp" width="512" height="1024" alt="نتيجة تنقية آثار الحبوب" loading="lazy">
                     </div>
                     <div class="lux-ba-divider"></div>
                     <div class="lux-ba-handle"><i class="fas fa-arrows-alt-h"></i></div>
@@ -2216,6 +2231,8 @@
                 <h4>خدمة العملاء والاستفسارات</h4>
                 <ul>
                     <li><i class="fab fa-whatsapp"></i> واتساب: <a href="https://wa.me/201210021115" dir="ltr">01210021115</a></li>
+                    <li><i class="fab fa-instagram"></i> إنستجرام: <a href="https://www.instagram.com/montana.cosmetics/" target="_blank" rel="noopener" dir="ltr">@montana.cosmetics</a></li>
+                    <li><i class="fab fa-facebook"></i> فيسبوك: <a href="https://www.facebook.com/montana.com.eg/" target="_blank" rel="noopener">Montaña Egypt</a></li>
                     <li><i class="fas fa-headset"></i> الدعم: يومياً من 10 ص حتى 10 م</li>
                     <li><i class="fas fa-truck"></i> التوصيل لجميع محافظات جمهورية مصر العربية</li>
                 </ul>
@@ -2242,11 +2259,21 @@
 <!-- SCRIPTS & CART FUNCTIONALITY -->
 <script src="js/cart.js?v=3"></script>
 <script>
+function showLuxToast(name) {
+    let t = document.getElementById('luxCartToast');
+    if (t) t.remove();
+    t = document.createElement('div');
+    t.id = 'luxCartToast';
+    t.style.cssText = 'position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#2D1B3D;color:#fff;padding:12px 18px;border-radius:50px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.28);z-index:10000;display:flex;align-items:center;gap:12px;border:1px solid rgba(201,168,76,.45);white-space:nowrap;';
+    t.innerHTML = '<span>✓ تمت إضافة ' + name + ' للسلة 💜</span><a href="checkout.html" style="background:#D8B559;color:#2D1B3D;padding:4px 12px;border-radius:20px;font-weight:800;font-size:12px;text-decoration:none;">إتمام الطلب</a>';
+    document.body.appendChild(t);
+    setTimeout(() => { if (t && t.parentNode) t.remove(); }, 3500);
+}
 function handleAddToCart(id, name, price, image) {
     if (window.Cart && typeof window.Cart.add === 'function') {
         window.Cart.add({ id, name, price, image }, 1);
         updateBadges();
-        alert('تمت إضافة ' + name + ' إلى سلتك بنجاح 💜');
+        showLuxToast(name);
     } else {
         window.location.href = 'checkout.html';
     }

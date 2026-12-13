@@ -63,13 +63,18 @@ export async function applySiteSettings(root = document) {
       if (map.address) el.textContent = map.address;
     });
     root.querySelectorAll('.contact-social-links a').forEach((a, i) => {
-      const urls = [map.facebook_url, map.instagram_url, map.tiktok_url, waHref];
+      const urls = [
+        map.facebook_url || 'https://www.facebook.com/montana.com.eg/',
+        map.instagram_url || 'https://www.instagram.com/montana.cosmetics/',
+        map.tiktok_url || 'https://www.tiktok.com/@montana.cosmetics',
+        waHref,
+      ];
       if (urls[i]) { a.href = urls[i]; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     });
 
     root.querySelectorAll('.promo-slider span').forEach((el, i) => {
       if (i === 1 && map.free_shipping_min) {
-        el.textContent = `🚚 شحن من ${map.shipping_cost || '50'} ج.م حسب المحافظة`;
+        el.textContent = `🚚 شحن من ${map.shipping_cost || '60'} ج.م حسب المحافظة`;
       }
     });
   } catch { /* static fallbacks remain */ }
