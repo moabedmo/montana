@@ -20,6 +20,8 @@
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
         overscroll-behavior-y: contain;
+        overflow-x: clip !important;
+        max-width: 100% !important;
       }
       a:active, button:active {
         transform: scale(0.97);

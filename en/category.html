@@ -662,13 +662,27 @@
 
       @media (max-width: 1024px) {
         .shop-products-grid { grid-template-columns: repeat(3, 1fr); }
+        .lux-consult-btn { display: none; }
       }
       @media (max-width: 768px) {
         .lux-nav-links { display: none; }
+        .lux-consult-btn { display: none; }
         .shop-routines-grid { grid-template-columns: 1fr; }
         .shop-products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .lux-footer-grid { grid-template-columns: 1fr; gap: 24px; }
+        .lux-footer img { width: auto; max-width: 100%; height: 34px; }
+        .shop-routine-card, .lux-product-card { min-width: 0; }
         .lux-mobile-sticky { display: block; }
         body { padding-bottom: 65px; }
+      }
+      @media (max-width: 480px) {
+        .lux-header .container { padding-inline: 10px; }
+        .lux-header-inner { gap: 6px; padding-block: 10px; }
+        .lux-logo { margin-left: 2px; }
+        .lux-logo img { height: 25px; width: auto; }
+        .lux-header-actions { gap: 5px; }
+        .lux-store-pill-btn { padding: 6px 10px; font-size: 11px; }
+        .lux-action-btn { width: 32px; height: 32px; font-size: 12px; }
       }
     
       /* === FREE SHIPPING PROGRESS BAR === */
