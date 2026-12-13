@@ -291,6 +291,24 @@
     window.bindQuickView?.();
 
     import('/js/site-settings.js?v=c2').then((m) => m.applySiteSettings()).catch(() => {});
+
+    // Ensure PWA manifest & mobile app shell load on every inner page
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const mf = document.createElement('link');
+      mf.rel = 'manifest'; mf.href = '/manifest.json';
+      document.head.appendChild(mf);
+      const ap = document.createElement('link');
+      ap.rel = 'apple-touch-icon'; ap.href = '/images/favicon-192.png';
+      document.head.appendChild(ap);
+      const mc = document.createElement('meta');
+      mc.name = 'apple-mobile-web-app-capable'; mc.content = 'yes';
+      document.head.appendChild(mc);
+    }
+    if (!document.querySelector('script[src*="mobile-app.js"]')) {
+      const ma = document.createElement('script');
+      ma.src = '/js/mobile-app.js?v=1'; ma.defer = true;
+      document.head.appendChild(ma);
+    }
   }
 
   function boot() {
