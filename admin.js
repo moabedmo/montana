@@ -774,7 +774,10 @@ async function loadOrders(status = 'all') {
         <td>${o.bosta_tracking_number ? `
             <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
                 <span style="color:#059669;font-weight:700;font-size:12px">📦 ${o.bosta_tracking_number}</span>
-                <button type="button" class="btn-sm" style="background:#2563eb;color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;border:none" onclick="printBostaAwb('${o.bosta_delivery_id || o.bosta_tracking_number}', ${o.id})" title="طباعة بوليصة الشحن"><i class="fas fa-print"></i> بوليصة</button>
+                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                    <button type="button" class="btn-sm" style="background:#2563eb;color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;border:none" onclick="printBostaAwb('${o.bosta_delivery_id || o.bosta_tracking_number}', ${o.id})" title="طباعة بوليصة الشحن"><i class="fas fa-print"></i> بوليصة</button>
+                    <button type="button" class="btn-sm" style="background:#f59e0b;color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;border:none" onclick="updateBostaOrder(${o.id})" title="تحديث الشحنة على بوسطة"><i class="fas fa-sync-alt"></i> تحديث</button>
+                </div>
             </div>
         ` : `
             <button type="button" class="btn-sm" style="background:#0d9488;color:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;border:none" onclick="sendOrderToBostaAndPrint(${o.id})" title="إرسال الشحنة لبوسطة"><i class="fas fa-truck"></i> إرسال لبوسطة</button>

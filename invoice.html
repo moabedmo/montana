@@ -1343,9 +1343,9 @@ async function saveInvoice(silent = false) {
                     : `${SUPABASE_URL}/rest/v1/orders?order_number=eq.${encodeURIComponent(targetOrderNum)}`;
                 
                 try {
-                    await fetch(patchUrl, {
+                    const orderSyncRes = await fetch(patchUrl, {
                         method: 'PATCH',
-                        headers: adminHeaders(),
+                        headers: { ...adminHeaders(), Prefer: 'return=representation' },
                         body: JSON.stringify({
                             customer_name: payload.customer_name,
                             customer_phone: payload.customer_phone,
@@ -1356,6 +1356,16 @@ async function saveInvoice(silent = false) {
                             updated_at: new Date().toISOString()
                         })
                     });
+                    const patchedOrders = orderSyncRes.ok ? await orderSyncRes.json().catch(() => []) : [];
+                    const patchedOrder = Array.isArray(patchedOrders) ? patchedOrders[0] : null;
+                    const resolvedOrderId = patchedOrder?.id || targetOrderId;
+                    if (resolvedOrderId && (patchedOrder?.bosta_delivery_id || patchedOrder?.bosta_tracking_number)) {
+                        await fetch('/api/bosta-create', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ order_id: resolvedOrderId, force_update: true })
+                        }).catch(() => {});
+                    }
                 } catch (e) {
                     console.warn('Order sync warning:', e);
                 }
