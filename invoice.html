@@ -1363,7 +1363,17 @@ async function saveInvoice(silent = false) {
                         await fetch('/api/bosta-create', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ order_id: resolvedOrderId, force_update: true })
+                            body: JSON.stringify({
+                                order_id: resolvedOrderId,
+                                force_update: true,
+                                rows,
+                                total: grandTotalNum,
+                                subtotal: subtotalNum,
+                                shippingCost: shippingFee,
+                                customerName: payload.customer_name,
+                                customerPhone: payload.customer_phone,
+                                customerAddress: payload.customer_address,
+                            })
                         }).catch(() => {});
                     }
                 } catch (e) {
