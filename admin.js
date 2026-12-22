@@ -803,7 +803,12 @@ function printBostaAwb(deliveryId, orderId) {
     window.open(url, '_blank');
 }
 
+const _bostaInFlight = new Set();
+
 async function sendOrderToBostaAndPrint(orderId) {
+    const lockKey = `send:${orderId}`;
+    if (_bostaInFlight.has(lockKey)) return;
+    _bostaInFlight.add(lockKey);
     try {
         toast('جارٍ إرسال الشحنة لبوسطة وتجهيز البوليصة…');
         const res = await fetch('/api/bosta-create', {
@@ -822,6 +827,8 @@ async function sendOrderToBostaAndPrint(orderId) {
         }
     } catch (e) {
         toast('بوسطة: ' + (e.message || e), 'error');
+    } finally {
+        _bostaInFlight.delete(lockKey);
     }
 }
 
@@ -834,6 +841,9 @@ function sendOrderToBostaAuto(orderId) {
 }
 
 async function updateBostaOrder(orderId) {
+    const lockKey = `upd:${orderId}`;
+    if (_bostaInFlight.has(lockKey)) return;
+    _bostaInFlight.add(lockKey);
     try {
         toast('جارٍ تحديث بيانات الشحنة على بوسطة…');
         const res = await fetch('/api/bosta-create', {
@@ -844,8 +854,11 @@ async function updateBostaOrder(orderId) {
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'تعذّر تحديث الشحنة على بوسطة');
         toast('✅ تم تحديث بيانات الشحنة في بوسطة بنجاح، يمكنك طباعة البوليصة الآن');
+        loadOrders(document.querySelector('#page-orders .filter-bar .filter-btn.active')?.dataset.status || 'all');
     } catch (e) {
         toast('بوسطة: ' + (e.message || e), 'error');
+    } finally {
+        _bostaInFlight.delete(lockKey);
     }
 }
 
